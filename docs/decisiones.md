@@ -494,7 +494,7 @@ Las decisiones 22.4 a 22.7 las tomó Salvador el 9/11/2026, al armar la base del
 | 22.6 | Estilos comunes | **CSS propio, sin librerías** | Un archivo, `src/estilos.css`, con los colores y medidas en variables y clases para botones, formularios, tablas, avisos y el estado de un vuelo. Sin dependencias y fácil de explicar. Se descartaron una librería de componentes (hay que aprenderla y pesa) y Tailwind (mete los estilos en cada elemento). |
 | 22.7 | Dónde guarda el frontend el token | **`sessionStorage`** | Sobrevive si se recarga la página y se borra al cerrar la pestaña; como el token dura 1 hora (15.2), queda poco tiempo expuesto. Un script malicioso en la página lo podría leer, igual que con `localStorage`, que además lo guardaría más tiempo. Se descartó tenerlo solo en memoria: al recargar había que volver a iniciar sesión. |
 
-Las decisiones 15.24 y 22.8 a 22.11 salen de un pedido del profe para el cierre: mostrar el clima arriba a la derecha, que se vea, y mejorar el frontend. Las opciones y las recomendaciones las preparó el agente de IA y Maxi las eligió el 2/12/2026. Quedan confirmadas cuando el equipo apruebe el pull request que las registra; la revisa Carola, porque toca su pantalla.
+Las decisiones 15.24 y 22.8 a 22.11 salen de un pedido del profe para el cierre: mostrar el clima arriba a la derecha, que se vea, y mejorar el frontend. Las opciones y las recomendaciones las preparó el agente de IA y Maxi las eligió el 2/12/2026. El grupo le delegó a Maxi el trabajo del cierre, incluida la revisión, el 2/12/2026: quedan confirmadas al mergearse el pull request #90. Por la 15.24 se actualizó la línea de rutas del ADR-014.
 
 | # | Decisión | Elegido | Qué significa |
 |---|---|---|---|
@@ -677,4 +677,4 @@ Ya no hace falta preguntar en qué entrega vence la decisión D4: el ADR se escr
 | D11 | Observabilidad | 11.1 a 11.11 | Entrega 2, primera versión; aceptado el 11/11/2026 |
 | D12 | Balanceo de carga | 12.1 a 12.8, 15.3 | Entrega 2 |
 | D13 | Capacidad y costos | 11.3, 16.1 a 16.6 | Entrega 2 |
-| ADR-014 | API gateway (adicional, agente) | 15.1 a 15.23, 12.5 | Presentación |
+| ADR-014 | API gateway (adicional, agente) | 15.1 a 15.24, 12.5 | Presentación |
