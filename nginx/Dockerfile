@@ -17,8 +17,10 @@ RUN rm /etc/nginx/conf.d/default.conf
 
 # Valores del límite de tráfico (15.8). El Docker Compose los puede cambiar.
 # El filtro hace que la plantilla reemplace solo las variables GATEWAY_*.
+# GATEWAY_CLIMA_API_KEY es la clave del frontend para leer el clima del encabezado.
 ENV GATEWAY_RATE_LIMIT=20 \
     GATEWAY_RATE_BURST=40 \
+    GATEWAY_CLIMA_API_KEY= \
     NGINX_ENVSUBST_FILTER=^GATEWAY_
 
 COPY nginx/nginx.conf /etc/nginx/nginx.conf

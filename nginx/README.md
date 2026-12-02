@@ -20,6 +20,7 @@ Escucha en `http://localhost:8080`.
 |---|---|---|
 | `POST /api/usuarios/login` | No | Usuarios, como `/login` |
 | `GET /api/vuelos/board` | No | Vuelos, como `/board` |
+| `GET /api/clima/conditions` | No | Clima, como `/airports/SACO/conditions`, con la clave del frontend en `X-API-Key`. Guardado 60 segundos (15.24) |
 | `/api/pistas/internal/...` | | `404`: es solo entre servicios (15.19) |
 | `/api/vuelos/...`, `/api/pistas/...`, `/api/usuarios/...`, `/api/clima/...` | Sí | El servicio, sin el prefijo: `/api/vuelos/flights` llega como `/flights` |
 | Cualquier otra de `/api/` | | `404` |
@@ -28,6 +29,8 @@ Escucha en `http://localhost:8080`.
 **El token.** Va en `Authorization: Bearer <token>`. `jwt.js` verifica la firma HS256 con `JWT_SECRET` y el vencimiento, sin llamar a Usuarios (15.2). También rechaza un token con otro algoritmo, como `"alg": "none"`, un rol que no sea `airline` u `operator`, y una aerolínea sin código. Si algo falla, responde `401` con `INVALID_TOKEN` (15.18), y el log dice por qué en el campo `token`.
 
 **La identidad.** Con un token válido, NGINX manda `X-User-Id` (`sub`), `X-User-Role` (`role`) y, si es una aerolínea, `X-Airline` (`airline`) (15.6). Siempre pisa lo que mande el cliente con esos nombres, aun en las rutas sin token.
+
+**El clima del encabezado.** El frontend muestra el clima en todas las pantallas, también sin sesión (22.8). NGINX le pide a Clima con la clave del frontend (`GATEWAY_CLIMA_API_KEY`, que el compose toma de `CLIMA_FRONTEND_API_KEY`), así no llega al navegador, y guarda la respuesta 60 segundos: Clima recibe un pedido por minuto como mucho y no se pasa de su límite de 60 por clave (6.15). Si Clima falla, sigue dando la última respuesta guardada. El encabezado `X-Cache` dice si salió de lo guardado (`HIT`) o no (`MISS`).
 
 **El límite.** 20 pedidos por segundo por IP, con ráfagas de hasta 40; al pasarlo, `429` con `RATE_LIMIT_EXCEEDED` (15.8). Se cambia con `GATEWAY_RATE_LIMIT` y `GATEWAY_RATE_BURST` en el `.env`.
 
