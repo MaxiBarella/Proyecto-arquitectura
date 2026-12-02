@@ -75,11 +75,11 @@ Hace falta Docker instalado y en marcha.
    docker compose up --build
    ```
 
-3. **Entrar.** Todo pasa por el gateway:
+3. **Entrar.** La interfaz tiene su propio contenedor y le pide la API al gateway (15.25):
 
    | Qué | Dirección |
    |---|---|
-   | La interfaz, con el tablero público | <http://localhost:8080> |
+   | La interfaz, con el tablero público | <http://localhost:3000> |
    | La API, por el gateway | `http://localhost:8080/api/vuelos/…`, `/api/pistas/…`, `/api/clima/…`, `/api/usuarios/…` |
    | Grafana: tablero "Aeropuerto: estado general", logs, métricas y trazas | <http://localhost:3001> |
    | RabbitMQ, la consola de las colas | <http://localhost:15672> |

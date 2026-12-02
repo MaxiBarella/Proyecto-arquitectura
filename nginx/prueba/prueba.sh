@@ -130,18 +130,35 @@ echo "== Otras rutas"
 caso "un servicio que no existe da 404" 404 NOT_FOUND -H "Authorization: Bearer $OPERADOR" "$GATEWAY/api/otro/x"
 caso "/api sin servicio da 404" 404 NOT_FOUND "$GATEWAY/api/"
 
-echo "== Frontend (15.7)"
-caso "la raíz sirve el frontend" 200 '<div id="root">' "$GATEWAY/"
-caso "una pantalla de React Router también" 200 '<div id="root">' "$GATEWAY/operador"
-caso "index.html no se guarda en el navegador" 200 'Cache-Control: no-cache' -i "$GATEWAY/aerolinea"
+echo "== Frontend separado y CORS (15.25)"
+FRONT=http://frontend.prueba
+caso "la raíz ya no sirve el frontend" 404 '"code":"NOT_FOUND"' "$GATEWAY/"
+caso "una pantalla de React Router tampoco" 404 '"code":"NOT_FOUND"' "$GATEWAY/operador"
+caso "pedido previo del frontend: 204 sin token y con su origen" 204 "Access-Control-Allow-Origin: $FRONT" -i -X OPTIONS \
+    -H "Origin: $FRONT" -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: authorization, content-type' \
+    "$GATEWAY/api/vuelos/flights"
+caso "pedido previo del frontend: permite el token y el JSON" 204 'Access-Control-Allow-Headers: Authorization, Content-Type' -i -X OPTIONS \
+    -H "Origin: $FRONT" -H 'Access-Control-Request-Method: POST' "$GATEWAY/api/vuelos/flights"
+caso "el tablero lleva el permiso para el frontend" 200 "Access-Control-Allow-Origin: $FRONT" -i -H "Origin: $FRONT" "$GATEWAY/api/vuelos/board"
+caso "el clima del encabezado también" 200 "Access-Control-Allow-Origin: $FRONT" -i -H "Origin: $FRONT" "$GATEWAY/api/clima/conditions"
+# Con un token roto, como el caso "basura": el caso del log de abajo busca ese motivo.
+caso "un 401 también, así el frontend lee el error" 401 "Access-Control-Allow-Origin: $FRONT" -i -H "Origin: $FRONT" \
+    -H 'Authorization: Bearer basura' "$GATEWAY/api/vuelos/flights"
 casos=$((casos + 1))
-archivo=$(curl -s "$GATEWAY/" | grep -o '/assets/[^"]*\.js' | head -n 1)
-encabezados=$(curl -s -o /dev/null -D - "$GATEWAY$archivo")
-if [[ -n "$archivo" ]] && grep -qi 'cache-control: public, max-age=31536000, immutable' <<<"$encabezados"; then
-    echo "ok    los archivos de Vite se guardan en el navegador ($archivo)"
-else
+otro=$(curl -s -i -H 'Origin: http://otro.sitio' "$GATEWAY/api/vuelos/board")
+if grep -qi '^access-control-allow-origin' <<<"$otro"; then
     fallas=$((fallas + 1))
-    echo "FALLA no encontré el JavaScript del frontend o no tiene Cache-Control: $archivo"
+    echo "FALLA otro origen recibió permiso de CORS"
+else
+    echo "ok    otro origen no recibe permiso de CORS"
+fi
+casos=$((casos + 1))
+comun=$(curl -s -i -H "Origin: $FRONT" "$GATEWAY/api/vuelos/board")
+if grep -qi '^access-control-allow-methods' <<<"$comun"; then
+    fallas=$((fallas + 1))
+    echo "FALLA un pedido común llevó los permisos del pedido previo"
+else
+    echo "ok    un pedido común no lleva los permisos del pedido previo"
 fi
 
 echo "== Límite de tráfico (15.8)"
@@ -221,7 +238,6 @@ else
     fallas=$((fallas + 1))
     echo "FALLA no llegó un 502 en Problem Details en 20 intentos (unos 30 segundos)"
 fi
-caso "con los servicios caídos, el frontend se sigue viendo" 200 '<div id="root">' "$GATEWAY/"
 
 echo
 echo "$((casos - fallas)) de $casos casos bien."

@@ -44,10 +44,8 @@ services:
   # token, manda cada pedido a su servicio con la identidad en encabezados y limita el tráfico
   # (nginx/README.md).
   nginx:
-    # Se construye desde la raíz porque también compila el frontend (frontend/).
-    build:
-      context: .
-      dockerfile: nginx/Dockerfile
+    # Gateway y balanceador: solo la API. El frontend es el servicio de abajo (15.25).
+    build: ./nginx
     environment:
       JWT_SECRET: ${JWT_SECRET:?falta en .env}
       # Límite por IP (15.8). Para las pruebas de carga se sube en el .env.
@@ -55,7 +53,9 @@ services:
       GATEWAY_RATE_BURST: ${GATEWAY_RATE_BURST:-40}
       # La clave con la que el frontend lee el clima del encabezado. Clima la recibe abajo.
       GATEWAY_CLIMA_API_KEY: ${CLIMA_FRONTEND_API_KEY:-frontend-local}
-    # Es el único de los servicios que expone un puerto: todo entra por acá (15.7, 15.20).
+      # El origen del frontend, el único que puede leer las respuestas de la API (CORS, 15.25).
+      GATEWAY_CORS_ORIGIN: http://localhost:3000
+    # Toda la API entra por acá (15.7, 15.20). Fuera de él, solo el frontend expone un puerto.
     ports:
       - "8080:80"
     depends_on:
@@ -64,6 +64,16 @@ services:
       - pistas
       - usuarios
       - clima
+
+  # La interfaz web, en su propio contenedor (15.25): un NGINX que solo sirve los archivos.
+  # El navegador la baja de localhost:3000 y le pide la API al gateway en localhost:8080.
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8080
+    ports:
+      - "3000:80"
 
   # Vuelos corre en dos instancias iguales detrás de NGINX (12.1, ADR-012). La configuración
   # es la misma (x-vuelos, al principio del archivo); cambia solo el nombre de cada una, que

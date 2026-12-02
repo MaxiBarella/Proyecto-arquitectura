@@ -4,12 +4,11 @@ name: gateway-prueba
 
 services:
   gateway:
-    build:
-      context: ../..
-      dockerfile: nginx/Dockerfile
+    build: ..
     environment:
       JWT_SECRET: clave-de-la-prueba-del-gateway-0123456789
       GATEWAY_CLIMA_API_KEY: clave-del-frontend
+      GATEWAY_CORS_ORIGIN: http://frontend.prueba
     ports:
       - "18080:80"
     depends_on:

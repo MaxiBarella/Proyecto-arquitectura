@@ -33,7 +33,7 @@ Las piezas que corren por separado y cómo se conectan. Las líneas punteadas so
 
 | Contenedor | Tecnología | Para qué está |
 |---|---|---|
-| Frontend web | React | La interfaz de la aerolínea, el operador y el visitante. Todo lo que hacen pasa por acá. Lo sirve el mismo NGINX (15.7). |
+| Frontend web | React | La interfaz de la aerolínea, el operador y el visitante. Todo lo que hacen pasa por acá. Tiene su propio contenedor, separado del gateway, y le pide la API al gateway con CORS (15.25). |
 | API gateway y balanceador | NGINX (15.1) | Un solo contenedor con dos archivos de configuración, uno por rol (15.3). Como gateway es el punto de entrada único de nuestros usuarios: verifica el token, dirige cada pedido a su servicio y limita el tráfico. Como balanceador reparte los pedidos entre las dos instancias de Vuelos. Ver [API gateway](#api-gateway). |
 | Vuelos, dos instancias | Go con Gin | Ver [Servicios](#servicios). Corre en dos instancias detrás de NGINX (12.1). |
 | Pistas | Go con Gin | Ver [Servicios](#servicios). |
@@ -112,7 +112,7 @@ Si Pistas no responde, el vuelo queda "pendiente de slot" y la aerolínea puede 
 
 El gateway es el mismo NGINX que balancea (15.1). El profe recomendó separar los dos roles en dos archivos de configuración (15.3): `gateway.conf` y `balanceo.conf`, en la carpeta `nginx/` (20.2).
 
-- **Rutas por prefijo (15.7).** `/api/vuelos/`, `/api/pistas/`, `/api/usuarios/` y `/api/clima/` van a cada servicio. Sin token pasan solo el inicio de sesión, el tablero y el clima del encabezado del frontend (15.24), que NGINX pide a Clima con la clave propia del frontend y guarda 60 segundos. Solo NGINX expone un puerto hacia afuera.
+- **Rutas por prefijo (15.7).** `/api/vuelos/`, `/api/pistas/`, `/api/usuarios/` y `/api/clima/` van a cada servicio. Sin token pasan solo el inicio de sesión, el tablero y el clima del encabezado del frontend (15.24), que NGINX pide a Clima con la clave propia del frontend y guarda 60 segundos. Solo NGINX expone un puerto de la API hacia afuera. El frontend está en otro contenedor y otro puerto, y el gateway le habilita CORS solo a su origen (15.25).
 - **Tokens (15.2, 15.4, 15.5).** Usuarios entrega un JWT que dura 1 hora y lleva el usuario, su rol, su aerolínea si es una, y el vencimiento. NGINX verifica la firma y el vencimiento con un script njs, sin preguntarle a Usuarios: si Usuarios se cae, las sesiones abiertas siguen funcionando.
 - **Identidad hacia los servicios (15.6).** Después de verificar el token, NGINX manda `X-User-Id`, `X-User-Role` y `X-Airline`, y pisa los que vengan del cliente con esos nombres. El gateway autentica; cada servicio decide qué puede hacer ese usuario.
 - **Control de tráfico (15.8).** 20 pedidos por segundo por IP, con ráfagas de hasta 40. Al pasarlo responde `429`.
