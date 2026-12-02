@@ -67,6 +67,11 @@ caso "el tablero pisa la identidad que manda el cliente" 200 '"user_id":"","role
     -H 'X-User-Id: 99' -H 'X-User-Role: operator' -H 'X-Airline: XX' "$GATEWAY/api/vuelos/board"
 caso "el inicio de sesión pasa sin token" 200 '"servicio":"usuarios","uri":"/login"' \
     -X POST -d '{}' "$GATEWAY/api/usuarios/login"
+caso "el clima del encabezado pasa sin token, a la ruta pública de Clima" 200 '"servicio":"clima","uri":"/airports/SACO/conditions"' \
+    "$GATEWAY/api/clima/conditions"
+caso "el clima del encabezado lleva la clave del frontend, aunque el cliente mande otra" 200 '"api_key":"clave-del-frontend"' \
+    -H 'X-API-Key: otra' "$GATEWAY/api/clima/conditions"
+caso "el clima del encabezado es solo lectura" 403 '' -X POST "$GATEWAY/api/clima/conditions"
 
 echo "== Rutas con token"
 caso "sin token responde 401" 401 '"code":"INVALID_TOKEN"' "$GATEWAY/api/vuelos/flights"

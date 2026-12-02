@@ -1,8 +1,8 @@
 # Gateway (15, ADR-014): rutas, token y límite de tráfico.
 # Las instancias de Vuelos están en balanceo.conf (15.3).
 #
-# Es una plantilla: al arrancar, la imagen de NGINX reemplaza ${GATEWAY_RATE_LIMIT} y
-# ${GATEWAY_RATE_BURST} con las variables de entorno y deja el resultado en
+# Es una plantilla: al arrancar, la imagen de NGINX reemplaza ${GATEWAY_RATE_LIMIT},
+# ${GATEWAY_RATE_BURST} y ${GATEWAY_CLIMA_API_KEY} con las variables de entorno y deja el resultado en
 # /etc/nginx/conf.d/gateway.conf. Las variables de NGINX ($host, $uri...) no se tocan.
 
 # El script del token (15.4). Las variables se calculan solo cuando algo las usa.
@@ -15,6 +15,11 @@ js_set $jwt_motivo  jwt.motivo;
 # Límite de tráfico por IP (15.8): 20 pedidos por segundo con ráfagas de hasta 40.
 # Se cambia con GATEWAY_RATE_LIMIT y GATEWAY_RATE_BURST, por ejemplo para las pruebas de carga.
 limit_req_zone $binary_remote_addr zone=por_ip:10m rate=${GATEWAY_RATE_LIMIT}r/s;
+
+# Caché del clima del encabezado del frontend: 60 segundos. Clima consulta a Open-Meteo
+# cada 15 minutos (9.2), así que no se pierde nada, y todos los navegadores juntos le hacen a
+# Clima un pedido por minuto como mucho: no se pasan del límite de 60 por clave (6.15).
+proxy_cache_path /var/cache/nginx/clima levels=1 keys_zone=clima_front:1m max_size=1m inactive=10m;
 
 upstream pistas {
     zone pistas 64k;
@@ -80,6 +85,21 @@ server {
     location = /api/vuelos/board {
         rewrite ^ /board break;
         proxy_pass http://vuelos;
+    }
+
+    # El clima del encabezado del frontend, visible para todos, también sin sesión. Es la
+    # API pública de Clima (el dato real, 6.18) con la clave propia del frontend, que agrega
+    # NGINX: no llega al navegador. Solo lectura y solo nuestro aeropuerto.
+    location = /api/clima/conditions {
+        limit_except GET { deny all; }
+        rewrite ^ /airports/SACO/conditions break;
+        proxy_set_header X-API-Key "${GATEWAY_CLIMA_API_KEY}";
+        proxy_cache clima_front;
+        proxy_cache_valid 200 60s;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_cache_lock on;
+        add_header X-Cache $upstream_cache_status always;
+        proxy_pass http://clima;
     }
 
     # La ruta con la que Vuelos le pide un slot a Pistas es solo entre servicios: no controla

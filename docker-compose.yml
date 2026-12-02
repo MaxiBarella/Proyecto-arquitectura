@@ -53,6 +53,8 @@ services:
       # Límite por IP (15.8). Para las pruebas de carga se sube en el .env.
       GATEWAY_RATE_LIMIT: ${GATEWAY_RATE_LIMIT:-20}
       GATEWAY_RATE_BURST: ${GATEWAY_RATE_BURST:-40}
+      # La clave con la que el frontend lee el clima del encabezado. Clima la recibe abajo.
+      GATEWAY_CLIMA_API_KEY: ${CLIMA_FRONTEND_API_KEY:-frontend-local}
     # Es el único de los servicios que expone un puerto: todo entra por acá (15.7, 15.20).
     ports:
       - "8080:80"
@@ -102,7 +104,8 @@ services:
       MONGO_URI: mongodb://${MONGO_CLIMA_USER}:${MONGO_CLIMA_PASSWORD}@mongo-clima:27017
       RABBITMQ_URL: amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672
       RABBITMQ_ENABLED: "true"
-      CLIMA_API_KEYS: ${CLIMA_API_KEYS:?falta en .env}
+      # Las de los grupos consumidores, más la del frontend (el clima del encabezado).
+      CLIMA_API_KEYS: ${CLIMA_API_KEYS:?falta en .env},frontend:${CLIMA_FRONTEND_API_KEY:-frontend-local}
     depends_on:
       mongo-clima:
         condition: service_started

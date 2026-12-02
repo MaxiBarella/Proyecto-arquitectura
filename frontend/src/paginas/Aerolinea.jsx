@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { pedir } from '../api.js';
 import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
+import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { AMBITOS, BLOQUES, TIPOS, aUTC, horaCorta, hoy } from '../horarios.js';
+import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, horaCorta, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -12,8 +13,10 @@ import { AMBITOS, BLOQUES, TIPOS, aUTC, horaCorta, hoy } from '../horarios.js';
 // Nuestro aeropuerto (RN-01): un despegue sale de acá y un arribo llega acá.
 const CORDOBA = 'Córdoba';
 
-// Las pistas con las que arranca el sistema (RN-02). Son una sugerencia: se puede escribir otra.
+// Las pistas con las que arranca el sistema (RN-02). Se eligen de una lista; con "Otra…"
+// se escribe una que haya dado de alta el operador.
 const PISTAS = ['05-23', '18-36'];
+const OTRA = 'otra';
 
 // Vuelos (RN-07, RN-12) pide slot de pendiente o, si es un despegue, de demorado.
 function puedePedirSlot(v) {
@@ -74,8 +77,10 @@ export default function Aerolinea() {
 
   return (
     <section>
-      <h1>Vuelos de {sesion.aerolinea}</h1>
-      <p className="ayuda">Los horarios están en hora de Argentina.</p>
+      <div className="cabecera-pagina">
+        <h1>Vuelos de {sesion.aerolinea}</h1>
+        <p className="ayuda">Publicá tus vuelos y pedí un slot de pista para cada uno. Los horarios están en hora de Argentina.</p>
+      </div>
 
       <Publicar
         aerolinea={sesion.aerolinea}
@@ -104,9 +109,9 @@ export default function Aerolinea() {
         <button type="button" className="boton boton-secundario" onClick={cargar}>Actualizar</button>
       </div>
 
-      {lista && lista.items.length === 0 && <p>No hay vuelos{estado ? ' en ese estado' : ' publicados'}.</p>}
+      {lista && lista.items.length === 0 && <p className="vacio">No hay vuelos{estado ? ' en ese estado' : ' publicados'}.</p>}
       {lista && lista.items.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="tabla-envoltura">
           <table className="tabla">
           <thead>
             <tr>
@@ -136,7 +141,7 @@ export default function Aerolinea() {
           </div>
       )}
       {lista && paginas > 1 && (
-        <div className="fila">
+        <div className="paginado">
           <button type="button" className="boton boton-secundario" disabled={pagina <= 1} onClick={() => setPagina(pagina - 1)}>
             Anterior
           </button>
@@ -152,7 +157,10 @@ export default function Aerolinea() {
 
 // Publicar un vuelo (F-02). El vuelo queda pendiente de slot (RN-06).
 function Publicar({ aerolinea, alPublicar }) {
-  const vacio = { numero: aerolinea || '', tipo: 'departure', ambito: 'domestic', ciudad: '', fecha: hoy(), hora: '' };
+  const vacio = {
+    numero: aerolinea || '', tipo: 'departure', ambito: 'domestic', ciudad: '', fecha: hoy(),
+    turno: 'AM', hora: '', minutos: '00',
+  };
   const [datos, setDatos] = useState(vacio);
   const [error, setError] = useState(null);
   const [enviando, setEnviando] = useState(false);
@@ -173,7 +181,7 @@ function Publicar({ aerolinea, alPublicar }) {
           scope: datos.ambito,
           origin: despegue ? CORDOBA : datos.ciudad.trim(),
           destination: despegue ? datos.ciudad.trim() : CORDOBA,
-          scheduled_at: aUTC(datos.fecha, datos.hora),
+          scheduled_at: aUTC(datos.fecha, `${datos.hora}:${datos.minutos}`),
         },
       });
       setDatos(vacio);
@@ -213,10 +221,13 @@ function Publicar({ aerolinea, alPublicar }) {
           Fecha
           <input type="date" value={datos.fecha} min={hoy()} onChange={cambiar('fecha')} required />
         </label>
-        <label className="campo">
-          Hora
-          <input type="time" value={datos.hora} onChange={cambiar('hora')} required />
-        </label>
+        <CamposDeHora
+          turno={datos.turno}
+          hora={datos.hora}
+          minutos={datos.minutos}
+          posibles={DE_A_CINCO}
+          alCambiar={(cambios) => setDatos({ ...datos, ...cambios })}
+        />
       </div>
       <p className="ayuda">{despegue ? `Sale de ${CORDOBA}.` : `Llega a ${CORDOBA}.`}</p>
       <Aviso error={error} />
@@ -244,13 +255,13 @@ function FilaVuelo({ vuelo, alCambiar }) {
   return (
     <>
       <tr>
-        <td><strong>{vuelo.flight_number}</strong></td>
-        <td>{TIPOS[vuelo.type]}</td>
+        <td className="vuelo">{vuelo.flight_number}</td>
+        <td><TipoVuelo tipo={vuelo.type} /></td>
         <td>{vuelo.origin}</td>
         <td>{vuelo.destination}</td>
-        <td>{horaCorta(vuelo.scheduled_at)}</td>
-        <td>{vuelo.slot ? `${vuelo.slot.runway_id} · ${horaCorta(vuelo.slot.block_start)}` : '—'}</td>
-        <td>
+        <td className="sin-corte">{horaCorta(vuelo.scheduled_at)}</td>
+        <td className="sin-corte">{vuelo.slot ? `${vuelo.slot.runway_id} · ${horaCorta(vuelo.slot.block_start)}` : '—'}</td>
+        <td className="sin-corte">
           <EstadoVuelo estado={vuelo.status} />
           {vuelo.diverted_to && <span className="ayuda"> a {vuelo.diverted_to}</span>}
         </td>
@@ -292,8 +303,11 @@ function FilaVuelo({ vuelo, alCambiar }) {
 function PedirSlot({ vuelo, alAsignar }) {
   const inicial = vuelo.scheduled_at;
   const [pista, setPista] = useState(PISTAS[0]);
+  const [otraPista, setOtraPista] = useState('');
   const [fecha, setFecha] = useState(new Date(inicial).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Cordoba' }));
-  const [hora, setHora] = useState('');
+  // Arranca en el bloque del horario publicado, que es el que se pide casi siempre.
+  const [hora, setHora] = useState(() => bloqueDe(inicial)[0]);
+  const [minutos, setMinutos] = useState(() => bloqueDe(inicial)[1]);
   const [error, setError] = useState(null);
   const [libres, setLibres] = useState([]);
   const [enviando, setEnviando] = useState(false);
@@ -318,26 +332,37 @@ function PedirSlot({ vuelo, alAsignar }) {
       className="formulario"
       onSubmit={(e) => {
         e.preventDefault();
-        pedirSlot({ runway_id: pista.trim(), block_start: aUTC(fecha, hora) });
+        pedirSlot({ runway_id: (pista === OTRA ? otraPista : pista).trim(), block_start: aUTC(fecha, `${hora}:${minutos}`) });
       }}
     >
       <div className="fila">
         <label className="campo">
           Pista
-          <input list="pistas" value={pista} onChange={(e) => setPista(e.target.value)} required size={6} />
-          <datalist id="pistas">{PISTAS.map((p) => <option key={p} value={p} />)}</datalist>
+          <select value={pista} onChange={(e) => setPista(e.target.value)}>
+            {PISTAS.map((p) => <option key={p} value={p}>{p}</option>)}
+            <option value={OTRA}>Otra…</option>
+          </select>
         </label>
+        {pista === OTRA && (
+          <label className="campo">
+            Nombre de la pista
+            <input value={otraPista} onChange={(e) => setOtraPista(e.target.value)} placeholder="09-27" required size={8} autoFocus />
+          </label>
+        )}
         <label className="campo">
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
         </label>
-        <label className="campo">
-          Bloque
-          <select value={hora} onChange={(e) => setHora(e.target.value)} required>
-            <option value="">Elegí</option>
-            {BLOQUES.map((b) => <option key={b} value={b}>{b}</option>)}
-          </select>
-        </label>
+        <CamposDeHora
+          turno={turnoDe(hora)}
+          hora={hora}
+          minutos={minutos}
+          posibles={CUARTOS}
+          alCambiar={(cambios) => {
+            if (cambios.hora !== undefined) setHora(cambios.hora);
+            if (cambios.minutos !== undefined) setMinutos(cambios.minutos);
+          }}
+        />
         <button type="submit" className="boton" disabled={enviando}>{enviando ? 'Pidiendo…' : 'Pedir'}</button>
       </div>
       <Aviso error={error} />
@@ -357,5 +382,42 @@ function PedirSlot({ vuelo, alAsignar }) {
         </div>
       )}
     </form>
+  );
+}
+
+// La hora en tres listas cortas: el turno (AM de 00 a 11, PM de 12 a 23, en formato de 24
+// horas), la hora y los minutos. alCambiar recibe solo lo que cambió: { turno, hora, minutos }.
+// Sin hora elegida, la lista de horas pide elegir una.
+function CamposDeHora({ turno, hora, minutos, posibles, alCambiar }) {
+  // Al cambiar de turno se mantiene la hora del reloj: 03 AM pasa a 15 PM.
+  function cambiarTurno(nuevo) {
+    const cambios = { turno: nuevo };
+    if (hora !== '') cambios.hora = String((Number(hora) % 12) + (nuevo === 'PM' ? 12 : 0)).padStart(2, '0');
+    alCambiar(cambios);
+  }
+
+  return (
+    <>
+      <label className="campo">
+        Turno
+        <select value={turno} onChange={(e) => cambiarTurno(e.target.value)}>
+          <option value="AM">AM (00 a 11)</option>
+          <option value="PM">PM (12 a 23)</option>
+        </select>
+      </label>
+      <label className="campo">
+        Hora
+        <select value={hora} onChange={(e) => alCambiar({ hora: e.target.value })} required>
+          {hora === '' && <option value="">--</option>}
+          {HORAS_POR_TURNO[turno].map((h) => <option key={h} value={h}>{h}</option>)}
+        </select>
+      </label>
+      <label className="campo">
+        Minutos
+        <select value={minutos} onChange={(e) => alCambiar({ minutos: e.target.value })}>
+          {posibles.map((m) => <option key={m} value={m}>{m}</option>)}
+        </select>
+      </label>
+    </>
   );
 }
