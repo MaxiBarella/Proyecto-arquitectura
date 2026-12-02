@@ -112,7 +112,7 @@ Si Pistas no responde, el vuelo queda "pendiente de slot" y la aerolínea puede 
 
 El gateway es el mismo NGINX que balancea (15.1). El profe recomendó separar los dos roles en dos archivos de configuración (15.3): `gateway.conf` y `balanceo.conf`, en la carpeta `nginx/` (20.2).
 
-- **Rutas por prefijo (15.7).** `/api/vuelos/`, `/api/pistas/`, `/api/usuarios/` y `/api/clima/` van a cada servicio. Sin token pasan solo el inicio de sesión y el tablero. Solo NGINX expone un puerto hacia afuera.
+- **Rutas por prefijo (15.7).** `/api/vuelos/`, `/api/pistas/`, `/api/usuarios/` y `/api/clima/` van a cada servicio. Sin token pasan solo el inicio de sesión, el tablero y el clima del encabezado del frontend (15.24), que NGINX pide a Clima con la clave propia del frontend y guarda 60 segundos. Solo NGINX expone un puerto hacia afuera.
 - **Tokens (15.2, 15.4, 15.5).** Usuarios entrega un JWT que dura 1 hora y lleva el usuario, su rol, su aerolínea si es una, y el vencimiento. NGINX verifica la firma y el vencimiento con un script njs, sin preguntarle a Usuarios: si Usuarios se cae, las sesiones abiertas siguen funcionando.
 - **Identidad hacia los servicios (15.6).** Después de verificar el token, NGINX manda `X-User-Id`, `X-User-Role` y `X-Airline`, y pisa los que vengan del cliente con esos nombres. El gateway autentica; cada servicio decide qué puede hacer ese usuario.
 - **Control de tráfico (15.8).** 20 pedidos por segundo por IP, con ráfagas de hasta 40. Al pasarlo responde `429`.
