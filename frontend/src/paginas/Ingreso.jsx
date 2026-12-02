@@ -106,7 +106,7 @@ export default function Ingreso() {
 }
 
 // Solo en desarrollo (npm run dev): entrar con un token de nginx/token-de-prueba.sh (15.20),
-// sin pasar por Usuarios. No aparece en lo que sirve NGINX.
+// sin pasar por Usuarios. No aparece en el contenedor del frontend.
 function IngresoConToken({ alEntrar }) {
   const [token, setToken] = useState('');
   const [error, setError] = useState(null);

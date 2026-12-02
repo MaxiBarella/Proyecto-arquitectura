@@ -1,5 +1,10 @@
 // Los pedidos a la API, todos a través del gateway (15.7).
 //
+// El gateway está en otro origen que el frontend (15.25): en el Docker Compose, la interfaz
+// está en localhost:3000 y el gateway en localhost:8080. VITE_API_URL dice dónde está el
+// gateway y se fija al compilar (frontend/Dockerfile). Con `npm run dev` queda vacía y Vite
+// reenvía /api al gateway (vite.config.js).
+//
 // Uso:
 //   const vuelos = await pedir('/vuelos/flights?status=scheduled');
 //   const vuelo  = await pedir('/vuelos/flights', { metodo: 'POST', cuerpo: { ... } });
@@ -12,6 +17,8 @@
 //   pantalla protegida manda al usuario a iniciar sesión de nuevo.
 
 import { cerrarSesion, sesionActual } from './sesion.js';
+
+const GATEWAY = import.meta.env.VITE_API_URL || '';
 
 export class ErrorApi extends Error {
   constructor(estado, problema) {
@@ -38,7 +45,7 @@ export async function pedir(ruta, { metodo = 'GET', cuerpo, encabezados = {} } =
 
   let respuesta;
   try {
-    respuesta = await fetch(`/api${ruta}`, opciones);
+    respuesta = await fetch(`${GATEWAY}/api${ruta}`, opciones);
   } catch {
     throw new ErrorApi(0, { title: 'No hay conexión con el sistema', code: 'NETWORK_ERROR' });
   }
