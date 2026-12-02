@@ -3,7 +3,8 @@ import { useSearchParams } from 'react-router';
 import { pedir } from '../api.js';
 import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
-import { AMBITOS, TIPOS, horaCorta } from '../horarios.js';
+import TipoVuelo from '../componentes/TipoVuelo.jsx';
+import { AMBITOS, TIPOS, horaCorta, soloHora } from '../horarios.js';
 
 // Tablero público de arribos y despegues (F-13, F-14). Lee GET /api/vuelos/board, que pasa
 // por el gateway sin token (15.7). Los filtros quedan en la dirección, así se puede
@@ -29,6 +30,7 @@ export default function Tablero() {
   const [pagina, setPagina] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(true);
+  const [actualizado, setActualizado] = useState(null);
   // El texto se escribe acá y se busca recién al dejar de tipear, para no pedir el
   // tablero en cada letra.
   const [texto, setTexto] = useState(parametros.get('q') || '');
@@ -45,6 +47,7 @@ export default function Tablero() {
         if (vigente) {
           setPagina(respuesta);
           setError(null);
+          setActualizado(new Date().toISOString());
         }
       } catch (e) {
         if (vigente) {
@@ -88,14 +91,17 @@ export default function Tablero() {
 
   return (
     <section>
-      <h1>Tablero de vuelos</h1>
-      <p className="ayuda">
-        Arribos y despegues de Córdoba. Los horarios están en hora de Argentina. Un cambio puede
-        tardar hasta 2 minutos en verse.
-      </p>
+      <div className="cabecera-pagina">
+        <h1>Tablero de vuelos</h1>
+        <p className="ayuda">
+          Arribos y despegues de Córdoba. Los horarios están en hora de Argentina. Un cambio puede
+          tardar hasta 2 minutos en verse.
+          {actualizado && <> Actualizado a las {soloHora(actualizado)}.</>}
+        </p>
+      </div>
 
-      <form className="fila" onSubmit={(e) => e.preventDefault()}>
-        <label className="campo">
+      <form className="fila tarjeta" onSubmit={(e) => e.preventDefault()}>
+        <label className="campo campo-ancho">
           Buscar
           <input
             type="search"
@@ -141,17 +147,18 @@ export default function Tablero() {
             <option value="scope">Ámbito</option>
           </select>
         </label>
+        {!parametros.get('date') && (
+          <p className="ayuda fila-completa">Sin fecha elegida se muestran los vuelos de hoy en adelante.</p>
+        )}
       </form>
 
-      {!parametros.get('date') && <p className="ayuda">Sin fecha elegida se muestran los vuelos de hoy en adelante.</p>}
-
       <Aviso error={error} />
-      {cargando && !pagina && <p>Cargando…</p>}
-      {pagina && pagina.items.length === 0 && <p>No hay vuelos con esos filtros.</p>}
+      {cargando && !pagina && <p className="vacio">Cargando el tablero…</p>}
+      {pagina && pagina.items.length === 0 && <p className="vacio">No hay vuelos con esos filtros.</p>}
 
       {pagina && pagina.items.length > 0 && (
         <>
-          <div style={{ overflowX: 'auto' }}>
+          <div className="tabla-envoltura">
           <table className="tabla">
             <thead>
               <tr>
@@ -170,15 +177,15 @@ export default function Tablero() {
               {pagina.items.map((v) => (
                 <tr key={v.id}>
                   {/* Con slot vale el horario del bloque; sin slot, el publicado (RN-39). */}
-                  <td>{horaCorta(v.slot?.block_start || v.scheduled_at)}</td>
-                  <td><strong>{v.flight_number}</strong></td>
+                  <td className="hora">{horaCorta(v.slot?.block_start || v.scheduled_at)}</td>
+                  <td className="vuelo">{v.flight_number}</td>
                   <td>{v.airline}</td>
-                  <td>{TIPOS[v.type] || v.type}</td>
+                  <td><TipoVuelo tipo={v.type} /></td>
                   <td>{v.origin}</td>
                   <td>{v.destination}</td>
                   <td>{AMBITOS[v.scope] || v.scope}</td>
                   <td>{v.slot?.runway_id || '—'}</td>
-                  <td>
+                  <td className="sin-corte">
                     <EstadoVuelo estado={v.status} />
                     {v.diverted_to && <span className="ayuda"> a {v.diverted_to}</span>}
                   </td>
@@ -188,7 +195,7 @@ export default function Tablero() {
           </table>
           </div>
 
-          <div className="fila">
+          <div className="paginado">
             <button
               type="button"
               className="boton boton-secundario"

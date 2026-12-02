@@ -30,10 +30,12 @@ Para ver el resultado final, como lo sirve NGINX: `docker compose up --build ngi
   ```
 - **`src/sesion.js`:** `useSesion()` devuelve la sesión (`{ token, rol, aerolinea, vence }`) o `null`. `iniciarSesion(respuesta)` guarda la respuesta del login de Usuarios y `cerrarSesion()` la borra. Se guarda en `sessionStorage` (22.7).
 - **`src/componentes/`:**
-  - `Plantilla.jsx`: el encabezado con el menú, según el rol.
+  - `Plantilla.jsx`: el encabezado con la marca, el menú según el rol, el clima y la sesión.
   - `SoloRol.jsx`: no deja entrar a una pantalla sin sesión o con otro rol. Las rutas protegidas están en `App.jsx`.
   - `Aviso.jsx`: un mensaje o un error de la API.
   - `EstadoVuelo.jsx`: el estado de un vuelo con su color.
+  - `TipoVuelo.jsx`: arribo o despegue, con su ícono.
+  - `ClimaActual.jsx`: el clima de Córdoba arriba a la derecha, en todas las pantallas (22.8). Lee `GET /api/clima/conditions`, que el gateway deja pasar sin token (15.24). Para el operador avisa si las pistas siguen un clima forzado (22.9).
 - **`src/estilos.css`:** los estilos comunes (22.6). Usá sus clases en vez de estilos propios, así todas las pantallas se ven iguales. La lista está al principio del archivo.
 
 `Aerolinea.jsx` tiene un ejemplo que usa todo esto: pide los vuelos y los muestra en una tabla.

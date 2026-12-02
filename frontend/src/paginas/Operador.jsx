@@ -80,12 +80,17 @@ export default function Operador() {
 
   return (
     <section>
-      <h1>Operación</h1>
+      <div className="cabecera-pagina">
+        <h1>Operación</h1>
+        <p className="ayuda">Las pistas, el clima que las cierra y los aeropuertos alternativos. Se actualiza solo cada 10 segundos.</p>
+      </div>
       <Aviso error={error} />
       {aviso && (aviso.tipo === 'ok' ? <Aviso tipo="ok">{aviso.texto}</Aviso> : <Aviso error={aviso.error} />)}
 
-      {estado && <Clima clima={estado.weather} hacer={hacer} />}
-      {estado && <Pistas pistas={estado.runways} clima={estado.weather} hacer={hacer} />}
+      <div className="grilla">
+        {estado && <Pistas pistas={estado.runways} clima={estado.weather} hacer={hacer} />}
+        {estado && <Clima clima={estado.weather} hacer={hacer} />}
+      </div>
       <AltaDePista hacer={hacer} />
       {alternativos && <Alternativos lista={alternativos} hacer={hacer} />}
     </section>
@@ -175,8 +180,12 @@ function Pistas({ pistas, clima, hacer }) {
         <tbody>
           {pistas.map((p) => (
             <tr key={p.id}>
-              <td>{p.id}</td>
-              <td>{p.status === 'open' ? 'Abierta' : MOTIVOS[p.closed_reason]}</td>
+              <td className="vuelo">{p.id}</td>
+              <td>
+                <span className={`estado ${p.status === 'open' ? 'estado-abierta' : 'estado-cerrada'}`}>
+                  {p.status === 'open' ? 'Abierta' : MOTIVOS[p.closed_reason]}
+                </span>
+              </td>
               <td>
                 {p.status === 'open' && (
                   <button type="button" className="boton boton-peligro" onClick={() => cerrar(p.id)}>
@@ -225,12 +234,14 @@ function AltaDePista({ hacer }) {
     <div className="tarjeta">
       <h2>Dar de alta una pista</h2>
       <form onSubmit={enviar} className="formulario">
-        <label className="campo">
-          Nombre
-          <input value={id} onChange={(e) => setId(e.target.value)} placeholder="09-27" required />
-        </label>
+        <div className="fila">
+          <label className="campo">
+            Nombre
+            <input value={id} onChange={(e) => setId(e.target.value)} placeholder="09-27" required />
+          </label>
+          <button type="submit" className="boton">Dar de alta</button>
+        </div>
         <p className="ayuda">Letras, números y guiones, sin barra, como 05-23.</p>
-        <button type="submit" className="boton">Dar de alta</button>
       </form>
     </div>
   );
@@ -264,7 +275,11 @@ function Alternativos({ lista, hacer }) {
             <tr key={a.icao}>
               <td>{a.name}</td>
               <td>{a.icao}</td>
-              <td>{a.available ? 'Disponible' : 'No disponible'}</td>
+              <td>
+                <span className={`estado ${a.available ? 'estado-abierta' : 'estado-cerrada'}`}>
+                  {a.available ? 'Disponible' : 'No disponible'}
+                </span>
+              </td>
               <td>
                 <button type="button" className="boton boton-secundario" onClick={() => cambiar(a)}>
                   {a.available ? 'Marcar no disponible' : 'Volver a habilitar'}
