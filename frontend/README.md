@@ -1,6 +1,6 @@
 # Frontend
 
-La interfaz del sistema, en React con Vite (22.2) y JavaScript (22.5). NGINX la compila al construir su imagen y la sirve en `http://localhost:8080`, desde el mismo lugar que la API (15.7).
+La interfaz del sistema, en React con Vite (22.2) y JavaScript (22.5). Tiene su propio contenedor, separado del gateway (15.25): `Dockerfile` la compila y un NGINX que solo sirve archivos (`nginx.conf`) la atiende en `http://localhost:3000`. El navegador le pide la API al gateway, en `http://localhost:8080`, que lo permite con CORS. La dirección del gateway se fija al compilar, con `VITE_API_URL`.
 
 ## Cómo trabajar en tu pantalla
 
@@ -17,9 +17,9 @@ Cada uno tiene su archivo en `src/paginas/` (22.1):
 2. En otra terminal, desde `frontend/`: `npm install` (la primera vez) y `npm run dev`.
 3. Abrí `http://localhost:5173`. Cada vez que guardás, la pantalla se actualiza sola. Los pedidos a `/api` van al gateway del paso 1.
 
-Para ver el resultado final, como lo sirve NGINX: `docker compose up --build nginx` y `http://localhost:8080`.
+Para ver el resultado final, como en la presentación: `docker compose up --build frontend` y `http://localhost:3000`.
 
-**Para entrar como aerolínea u operador:** en la pantalla de ingreso, con las cuentas de Usuarios: `aerolineas` (AR), `latam` (LA) u `operador`, con las contraseñas de tu `.env` (15.15, 15.22). Con `npm run dev` hay además un desplegable para entrar con un token de `nginx/token-de-prueba.sh airline AR` (o `operator`), sin pasar por Usuarios; no aparece en lo que sirve NGINX.
+**Para entrar como aerolínea u operador:** en la pantalla de ingreso, con las cuentas de Usuarios: `aerolineas` (AR), `latam` (LA) u `operador`, con las contraseñas de tu `.env` (15.15, 15.22). Con `npm run dev` hay además un desplegable para entrar con un token de `nginx/token-de-prueba.sh airline AR` (o `operator`), sin pasar por Usuarios; no aparece en el contenedor del frontend.
 
 ## Lo que da la base (22.3)
 
