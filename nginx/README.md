@@ -1,12 +1,13 @@
 # NGINX: gateway y balanceador
 
-Un solo NGINX hace las dos cosas, con un archivo para cada una (15.1, 15.3). Además sirve el frontend (15.7), que compila al construir la imagen (`Dockerfile`, desde la raíz del repo).
+Un solo NGINX hace las dos cosas, con un archivo para cada una (15.1, 15.3). Solo atiende la API: el frontend tiene su propio contenedor (`frontend/`, 15.25) y el navegador le pide la API a este gateway desde otro origen, con CORS.
 
 | Archivo | Qué hace |
 |---|---|
 | `gateway.conf.template` | Rutas, token y límite de tráfico (15). Al arrancar se convierte en `gateway.conf`. |
 | `balanceo.conf` | Las dos instancias de Vuelos, `vuelos-1` y `vuelos-2` (12, ADR-012): reparte por turnos y, si una falla, la saca 10 segundos (12.4). |
 | `nginx.conf` | Lo común: carga njs, deja pasar `JWT_SECRET` y arma el log en JSON. |
+| `cors.conf` | Los encabezados de CORS para el frontend (15.25). |
 | `jwt.js` | El script que verifica el token (15.4). |
 | `verifica-jwt-secret.sh` | No deja arrancar a NGINX si `JWT_SECRET` tiene menos de 32 bytes (15.21). |
 | `token-de-prueba.sh` | Arma tokens de prueba mientras Usuarios no los emite (15.20). |
@@ -24,13 +25,16 @@ Escucha en `http://localhost:8080`.
 | `/api/pistas/internal/...` | | `404`: es solo entre servicios (15.19) |
 | `/api/vuelos/...`, `/api/pistas/...`, `/api/usuarios/...`, `/api/clima/...` | Sí | El servicio, sin el prefijo: `/api/vuelos/flights` llega como `/flights` |
 | Cualquier otra de `/api/` | | `404` |
-| Todo lo demás | No | El frontend (`frontend/`). Si no es un archivo, devuelve `index.html` y la pantalla la elige React Router |
+| `OPTIONS` desde el frontend | No | `204`: el pedido previo de CORS, sin ir a ningún servicio (15.25) |
+| Todo lo demás | | `404`: el frontend está en su propio contenedor, en `http://localhost:3000` |
 
 **El token.** Va en `Authorization: Bearer <token>`. `jwt.js` verifica la firma HS256 con `JWT_SECRET` y el vencimiento, sin llamar a Usuarios (15.2). También rechaza un token con otro algoritmo, como `"alg": "none"`, un rol que no sea `airline` u `operator`, y una aerolínea sin código. Si algo falla, responde `401` con `INVALID_TOKEN` (15.18), y el log dice por qué en el campo `token`.
 
 **La identidad.** Con un token válido, NGINX manda `X-User-Id` (`sub`), `X-User-Role` (`role`) y, si es una aerolínea, `X-Airline` (`airline`) (15.6). Siempre pisa lo que mande el cliente con esos nombres, aun en las rutas sin token.
 
 **El clima del encabezado.** El frontend muestra el clima en todas las pantallas, también sin sesión (22.8). NGINX le pide a Clima con la clave del frontend (`GATEWAY_CLIMA_API_KEY`, que el compose toma de `CLIMA_FRONTEND_API_KEY`), así no llega al navegador, y guarda la respuesta 60 segundos: Clima recibe un pedido por minuto como mucho y no se pasa de su límite de 60 por clave (6.15). Si Clima falla, sigue dando la última respuesta guardada. El encabezado `X-Cache` dice si salió de lo guardado (`HIT`) o no (`MISS`).
+
+**CORS.** El frontend está en `http://localhost:3000` y el gateway en `http://localhost:8080`: son orígenes distintos, y el navegador solo le deja leer una respuesta de la API si el gateway lo autoriza (15.25). El gateway responde `Access-Control-Allow-Origin` solo al origen del frontend (`GATEWAY_CORS_ORIGIN`), también en los errores, así el frontend lee el Problem Details de un `401` o un `429`. Como los pedidos con token llevan `Authorization`, el navegador antes manda un `OPTIONS`: el gateway lo contesta con `204`, los métodos y los encabezados permitidos, sin pedir token. Otro origen no recibe permiso. No hace falta `Access-Control-Allow-Credentials`, porque el token va en un encabezado y no en una cookie.
 
 **El límite.** 20 pedidos por segundo por IP, con ráfagas de hasta 40; al pasarlo, `429` con `RATE_LIMIT_EXCEEDED` (15.8). Se cambia con `GATEWAY_RATE_LIMIT` y `GATEWAY_RATE_BURST` en el `.env`.
 

@@ -1,8 +1,11 @@
 # Gateway (15, ADR-014): rutas, token y límite de tráfico.
 # Las instancias de Vuelos están en balanceo.conf (15.3).
 #
+# Solo atiende la API: el frontend tiene su propio contenedor (15.25).
+#
 # Es una plantilla: al arrancar, la imagen de NGINX reemplaza ${GATEWAY_RATE_LIMIT},
-# ${GATEWAY_RATE_BURST} y ${GATEWAY_CLIMA_API_KEY} con las variables de entorno y deja el resultado en
+# ${GATEWAY_RATE_BURST}, ${GATEWAY_CLIMA_API_KEY} y ${GATEWAY_CORS_ORIGIN} con las variables
+# de entorno y deja el resultado en
 # /etc/nginx/conf.d/gateway.conf. Las variables de NGINX ($host, $uri...) no se tocan.
 
 # El script del token (15.4). Las variables se calculan solo cuando algo las usa.
@@ -15,6 +18,35 @@ js_set $jwt_motivo  jwt.motivo;
 # Límite de tráfico por IP (15.8): 20 pedidos por segundo con ráfagas de hasta 40.
 # Se cambia con GATEWAY_RATE_LIMIT y GATEWAY_RATE_BURST, por ejemplo para las pruebas de carga.
 limit_req_zone $binary_remote_addr zone=por_ip:10m rate=${GATEWAY_RATE_LIMIT}r/s;
+
+# CORS (15.25): el navegador le pide la API al gateway desde el origen del frontend. Solo ese
+# origen recibe Access-Control-Allow-Origin; los demás quedan vacíos y el navegador no les deja
+# leer la respuesta. Los permisos del pedido previo (OPTIONS) van solo en ese pedido.
+map $http_origin $cors_origen {
+    default                  "";
+    "${GATEWAY_CORS_ORIGIN}" $http_origin;
+}
+
+map "$request_method:$cors_origen" $cors_previo {
+    default 0;
+    "~^OPTIONS:.+" 1;
+}
+
+map $cors_previo $cors_metodos {
+    1       "GET, POST, PUT, DELETE";
+    default "";
+}
+
+map $cors_previo $cors_encabezados {
+    1       "Authorization, Content-Type";
+    default "";
+}
+
+# El navegador guarda la respuesta del pedido previo 10 minutos y no lo repite en cada pedido.
+map $cors_previo $cors_vigencia {
+    1       600;
+    default "";
+}
 
 # Caché del clima del encabezado del frontend: 60 segundos. Clima consulta a Open-Meteo
 # cada 15 minutos (9.2), así que no se pierde nada, y todos los navegadores juntos le hacen a
@@ -38,6 +70,14 @@ upstream clima {
 
 server {
     listen 80;
+
+    include /etc/nginx/cors.conf;
+
+    # El pedido previo de CORS (OPTIONS) del frontend se contesta acá, sin token y sin ir a
+    # ningún servicio: solo dice qué métodos y encabezados se pueden usar.
+    if ($cors_previo) {
+        return 204;
+    }
 
     # Las respuestas que arma el gateway son errores en formato Problem Details (RFC 9457),
     # como las de los servicios. Las de los servicios pasan tal cual.
@@ -99,6 +139,7 @@ server {
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_cache_lock on;
         add_header X-Cache $upstream_cache_status always;
+        include /etc/nginx/cors.conf;
         proxy_pass http://clima;
     }
 
@@ -114,6 +155,7 @@ server {
         set $servicio $1;
         if ($jwt_sub = "") {
             add_header WWW-Authenticate 'Bearer' always;
+            include /etc/nginx/cors.conf;
             return 401 '{"type":"/problems/invalid-token","title":"Token inválido","status":401,"detail":"Falta el token, no es válido o venció. Hay que iniciar sesión de nuevo.","code":"INVALID_TOKEN"}';
         }
         rewrite ^/api/[a-z]+(/.*)$ $1 break;
@@ -125,21 +167,9 @@ server {
         return 404 '{"type":"/problems/not-found","title":"Ruta inexistente","status":404,"code":"NOT_FOUND"}';
     }
 
-    # El frontend (15.7, 22.1), compilado con Vite. Desde el mismo origen que la API, así no
-    # hace falta CORS. Las rutas de las pantallas (/aerolinea, /operador...) las resuelve
-    # React Router en el navegador: si no es un archivo, NGINX devuelve index.html.
-    root /usr/share/nginx/html;
-
+    # Fuera de /api/ no hay nada: el frontend está en su propio contenedor (15.25).
     location / {
-        try_files $uri /index.html;
-        # index.html se pide de nuevo cada vez, para que tome la última versión.
-        add_header Cache-Control "no-cache";
-    }
-
-    # Los archivos de Vite llevan un hash en el nombre: si cambian, cambia el nombre.
-    # Se pueden guardar en el navegador sin vencimiento.
-    location /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
+        return 404 '{"type":"/problems/not-found","title":"Ruta inexistente","status":404,"detail":"El gateway solo atiende la API, en /api/. La interfaz está en el contenedor del frontend.","code":"NOT_FOUND"}';
     }
 
     location @caido {
