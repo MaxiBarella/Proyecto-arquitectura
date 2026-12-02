@@ -1,6 +1,7 @@
 // Horarios en hora de Argentina (UTC−3, sin horario de verano), que es la del aeropuerto
-// (14.9, RN-33). La API manda y recibe en UTC; las pantallas muestran y piden en hora de
-// Argentina, sin importar la zona de la computadora del que mira.
+// (14.9, RN-33), siempre en formato de 24 horas. La API manda y recibe en UTC; las pantallas
+// muestran y piden en hora de Argentina, sin importar la zona ni el idioma de la computadora
+// del que mira.
 
 const ZONA = 'America/Argentina/Cordoba';
 
@@ -12,12 +13,13 @@ export function horaCorta(iso) {
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
+    hourCycle: 'h23',
   });
 }
 
 // "14:30"
 export function soloHora(iso) {
-  return new Date(iso).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
 // La fecha de hoy en Argentina, como AAAA-MM-DD (para los <input type="date">).
@@ -31,12 +33,25 @@ export function aUTC(fecha, hora) {
   return new Date(`${fecha}T${hora}:00-03:00`).toISOString().replace('.000Z', 'Z');
 }
 
-// Las horas de los bloques de 15 minutos (RN-03): 00:00, 00:15... 23:45.
-export const BLOQUES = Array.from({ length: 96 }, (_, i) => {
-  const h = String(Math.floor(i / 4)).padStart(2, '0');
-  const m = String((i % 4) * 15).padStart(2, '0');
-  return `${h}:${m}`;
-});
+// Los bloques son de 15 minutos (RN-03): se eligen con el turno, la hora y el cuarto de hora,
+// así cada lista es corta. AM va de 00 a 11 y PM de 12 a 23, en formato de 24 horas.
+const hasta = (desde) => Array.from({ length: 12 }, (_, i) => String(desde + i).padStart(2, '0'));
+export const HORAS_POR_TURNO = { AM: hasta(0), PM: hasta(12) };
+export const CUARTOS = ['00', '15', '30', '45'];
+// Para el horario publicado, que no tiene que coincidir con un bloque (RN-38): de a 5 minutos
+// en la pantalla (22.11), así la lista es corta.
+export const DE_A_CINCO = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, '0'));
+
+// El turno de una hora "HH": AM antes de las 12, PM desde las 12.
+export function turnoDe(hora) {
+  return Number(hora) < 12 ? 'AM' : 'PM';
+}
+
+// El bloque que contiene un instante, en hora de Argentina: "14:37" da ["14", "30"].
+export function bloqueDe(iso) {
+  const [h, m] = soloHora(iso).split(':');
+  return [h, CUARTOS[Math.floor(Number(m) / 15)]];
+}
 
 // Nombres para mostrar.
 export const TIPOS = { arrival: 'Arribo', departure: 'Despegue' };
