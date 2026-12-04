@@ -4,7 +4,7 @@ import { pedir } from '../api.js';
 import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
-import { AMBITOS, TIPOS, horaCorta, soloHora } from '../horarios.js';
+import { AMBITOS, TIPOS, fecha, hora } from '../horarios.js';
 
 // Tablero público de arribos y despegues (F-13, F-14). Lee GET /api/vuelos/board, que pasa
 // por el gateway sin token (15.7). Los filtros quedan en la dirección, así se puede
@@ -96,7 +96,7 @@ export default function Tablero() {
         <p className="ayuda">
           Arribos y despegues de Córdoba. Los horarios están en hora de Argentina. Un cambio puede
           tardar hasta 2 minutos en verse.
-          {actualizado && <> Actualizado a las {soloHora(actualizado)}.</>}
+          {actualizado && <> Actualizado a las {hora(actualizado)}.</>}
         </p>
       </div>
 
@@ -162,8 +162,9 @@ export default function Tablero() {
           <table className="tabla">
             <thead>
               <tr>
-                <th>Horario</th>
                 <th>Vuelo</th>
+                <th>Fecha</th>
+                <th>Horario</th>
                 <th>Aerolínea</th>
                 <th>Tipo</th>
                 <th>Origen</th>
@@ -177,8 +178,9 @@ export default function Tablero() {
               {pagina.items.map((v) => (
                 <tr key={v.id}>
                   {/* Con slot vale el horario del bloque; sin slot, el publicado (RN-39). */}
-                  <td className="hora">{horaCorta(v.slot?.block_start || v.scheduled_at)}</td>
                   <td className="vuelo">{v.flight_number}</td>
+                  <td className="sin-corte">{fecha(v.slot?.block_start || v.scheduled_at)}</td>
+                  <td className="hora">{hora(v.slot?.block_start || v.scheduled_at)}</td>
                   <td>{v.airline}</td>
                   <td><TipoVuelo tipo={v.type} /></td>
                   <td>{v.origin}</td>

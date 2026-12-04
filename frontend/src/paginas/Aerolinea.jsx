@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, horaCorta, hoy, turnoDe } from '../horarios.js';
+import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -35,6 +35,8 @@ const MENSAJES = {
   RUNWAY_NOT_FOUND: 'Esa pista no existe.',
   RUNWAYS_UNAVAILABLE: 'No se pudo pedir el slot porque Pistas no responde. El vuelo sigue como estaba; probá de nuevo en un momento.',
   INVALID_TRANSITION: 'El vuelo ya no está en un estado que permita esa acción.',
+  FLIGHT_NUMBER_TAKEN:
+    'Ya publicaste un vuelo con ese número para ese día. Usá otro número u otra fecha, o cancelá el anterior.',
 };
 
 function conMensaje(e) {
@@ -116,10 +118,11 @@ export default function Aerolinea() {
           <thead>
             <tr>
               <th>Vuelo</th>
+              <th>Fecha</th>
+              <th>Horario</th>
               <th>Tipo</th>
               <th>Origen</th>
               <th>Destino</th>
-              <th>Publicado</th>
               <th>Slot</th>
               <th>Estado</th>
               <th>Acciones</th>
@@ -270,11 +273,12 @@ function FilaVuelo({ vuelo, alCambiar }) {
     <>
       <tr>
         <td className="vuelo">{vuelo.flight_number}</td>
+        <td className="sin-corte">{fecha(vuelo.scheduled_at)}</td>
+        <td className="sin-corte">{hora(vuelo.scheduled_at)}</td>
         <td><TipoVuelo tipo={vuelo.type} /></td>
         <td>{vuelo.origin}</td>
         <td>{vuelo.destination}</td>
-        <td className="sin-corte">{horaCorta(vuelo.scheduled_at)}</td>
-        <td className="sin-corte">{vuelo.slot ? `${vuelo.slot.runway_id} · ${horaCorta(vuelo.slot.block_start)}` : '—'}</td>
+        <td className="sin-corte">{vuelo.slot ? `${vuelo.slot.runway_id} · ${fechaYHora(vuelo.slot.block_start)}` : '—'}</td>
         <td className="sin-corte">
           <EstadoVuelo estado={vuelo.status} />
           {vuelo.diverted_to && <span className="ayuda"> a {vuelo.diverted_to}</span>}
@@ -294,14 +298,14 @@ function FilaVuelo({ vuelo, alCambiar }) {
       </tr>
       {(pidiendo || error) && (
         <tr>
-          <td colSpan={8}>
+          <td colSpan={9}>
             <Aviso error={error} />
             {pidiendo && (
               <PedirSlot
                 vuelo={vuelo}
                 alAsignar={(slot) => {
                   setPidiendo(false);
-                  alCambiar(`Slot pedido para ${vuelo.flight_number}: pista ${slot.runway_id} a las ${horaCorta(slot.block_start)}. En unos segundos pasa a programado.`);
+                  alCambiar(`Slot pedido para ${vuelo.flight_number}: pista ${slot.runway_id} el ${fechaYHora(slot.block_start)}. En unos segundos pasa a programado.`);
                 }}
               />
             )}
@@ -390,7 +394,7 @@ function PedirSlot({ vuelo, alAsignar }) {
               disabled={enviando}
               onClick={() => pedirSlot(s)}
             >
-              Pista {s.runway_id} · {horaCorta(s.block_start)}
+              Pista {s.runway_id} · {fechaYHora(s.block_start)}
             </button>
           ))}
         </div>

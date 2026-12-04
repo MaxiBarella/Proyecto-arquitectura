@@ -20,7 +20,15 @@ CREATE TABLE flights (
   version       BIGINT       NOT NULL,
   created_at    DATETIME(6)  NOT NULL,
   updated_at    DATETIME(6)  NOT NULL,
+  -- El número y el día en hora de Argentina (UTC-3, como el tablero, 14.9), o NULL si el
+  -- vuelo está cancelado. Con el índice único de abajo, no hay dos vuelos con el mismo
+  -- número el mismo día (23.12). Un cancelado no cuenta: se puede volver a publicar (RN-28).
+  numero_del_dia VARCHAR(20) AS (
+    CASE WHEN status <> 'cancelled'
+      THEN CONCAT(flight_number, '|', DATE(scheduled_at - INTERVAL 3 HOUR)) END
+  ) STORED,
   PRIMARY KEY (id),
+  UNIQUE INDEX ux_flights_numero_del_dia (numero_del_dia),
   -- Para listar los vuelos de una aerolínea por horario (F-07).
   INDEX idx_flights_airline (airline, scheduled_at),
   CONSTRAINT chk_flights_type CHECK (type IN ('arrival', 'departure')),
