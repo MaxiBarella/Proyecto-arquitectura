@@ -40,14 +40,15 @@ export function aUTC(fecha, hora) {
 
 // El bloque que empieza a la hora "HH:MM" de Argentina más cerca de referencia: del día
 // anterior, del mismo o del siguiente (23.16). Así, para un vuelo de las 23:30, la 01:00 es la
-// del día siguiente y las 22:00, la del mismo día. Devuelve el instante en UTC.
-export function bloqueMasCercano(referencia, horaYMinutos) {
+// del día siguiente y las 22:00, la del mismo día. Nunca uno que ya empezó: entre los que
+// todavía no empezaron, el más cercano. Devuelve el instante en UTC.
+export function bloqueMasCercano(referencia, horaYMinutos, ahora = Date.now()) {
   const ref = new Date(referencia).getTime();
   const mediodia = new Date(`${new Date(referencia).toLocaleDateString('en-CA', { timeZone: ZONA })}T12:00:00-03:00`);
   const candidatos = [-1, 0, 1].map((dias) => {
     const dia = new Date(mediodia.getTime() + dias * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: ZONA });
     return aUTC(dia, horaYMinutos);
-  });
+  }).filter((c) => new Date(c).getTime() > ahora);
   return candidatos.reduce((mejor, c) =>
     Math.abs(new Date(c).getTime() - ref) < Math.abs(new Date(mejor).getTime() - ref) ? c : mejor);
 }
