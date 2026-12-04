@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { pedir } from '../api.js';
-import { soloHora } from '../horarios.js';
+import { hora, soloHora } from '../horarios.js';
 import { useSesion } from '../sesion.js';
 
 // El clima de Córdoba, arriba a la derecha en todas las pantallas, con o sin sesión.
@@ -137,7 +137,7 @@ export default function ClimaActual() {
               title={error ? 'No se pudo actualizar: es el último dato que llegó.' : 'Hora de la observación'}
             >
               · {error ? 'sin actualizar desde las ' : ''}
-              {soloHora(dato.observed_at)}
+              {hora(dato.observed_at)}
             </span>
           </span>
           <span className={`clima-estado ${apto ? 'clima-estado-apto' : 'clima-estado-no-apto'}`}>
