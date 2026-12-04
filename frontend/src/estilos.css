@@ -512,6 +512,11 @@ code {
   font-size: 0.9rem;
 }
 
+/* La ayuda de un campo cuando lo escrito no sirve: dice cómo tiene que ser. */
+.ayuda-error {
+  color: var(--peligro);
+}
+
 details > summary {
   cursor: pointer;
   margin-top: var(--espacio);

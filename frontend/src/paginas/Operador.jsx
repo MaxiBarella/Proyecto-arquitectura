@@ -66,11 +66,12 @@ export default function Operador() {
     setTimeout(cargar, 4000);
   }
 
-  // Corre una acción y muestra el resultado o el error.
+  // Corre una acción y muestra el resultado o el error. Si la acción devuelve false, ya mostró
+  // el problema por su cuenta y no hay aviso.
   async function hacer(accion, mensajeOk) {
     setAviso(null);
     try {
-      await accion();
+      if ((await accion()) === false) return;
       setAviso({ tipo: 'ok', texto: mensajeOk });
       refrescar();
     } catch (e) {
@@ -220,12 +221,23 @@ function Pistas({ pistas, clima, hacer }) {
 // Alta de una pista (F-09).
 function AltaDePista({ hacer }) {
   const [id, setId] = useState('');
+  const [nombreInvalido, setNombreInvalido] = useState(false);
 
   function enviar(evento) {
     evento.preventDefault();
     const nombre = id.trim();
+    setNombreInvalido(false);
     hacer(async () => {
-      await pedir('/pistas/runways', { metodo: 'POST', cuerpo: { id: nombre } });
+      try {
+        await pedir('/pistas/runways', { metodo: 'POST', cuerpo: { id: nombre } });
+      } catch (e) {
+        // Un nombre que no sigue el formato (23.7) se marca abajo del campo, no en el aviso.
+        if (e.codigo === 'INVALID_REQUEST') {
+          setNombreInvalido(true);
+          return false;
+        }
+        throw e;
+      }
       setId('');
     }, `Pista ${nombre} dada de alta.`);
   }
@@ -237,11 +249,25 @@ function AltaDePista({ hacer }) {
         <div className="fila">
           <label className="campo">
             Nombre
-            <input value={id} onChange={(e) => setId(e.target.value)} placeholder="09-27" required />
+            <input
+              value={id}
+              onChange={(e) => {
+                setId(e.target.value);
+                setNombreInvalido(false);
+              }}
+              placeholder="09-27"
+              aria-invalid={nombreInvalido}
+              aria-describedby="ayuda-nombre-pista"
+              required
+            />
           </label>
           <button type="submit" className="boton">Dar de alta</button>
         </div>
-        <p className="ayuda">Letras, números y guiones, sin barra, como 05-23.</p>
+        <p id="ayuda-nombre-pista" className={nombreInvalido ? 'ayuda ayuda-error' : 'ayuda'}>
+          {nombreInvalido && 'Ese nombre no es válido. '}
+          Tiene que ser como 09-27: dos números del 01 al 36 que se diferencien en 18, el más chico
+          primero. Si hay pistas paralelas, se agrega L, C o R: 18L-36R.
+        </p>
       </form>
     </div>
   );
