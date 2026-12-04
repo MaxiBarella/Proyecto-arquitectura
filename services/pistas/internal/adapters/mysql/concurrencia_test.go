@@ -380,4 +380,19 @@ func TestOperadorContraMySQL(t *testing.T) {
 	if err != nil || len(lista) != 3 || clima.Operable == nil || *clima.Operable || !clima.ConDatos {
 		t.Fatalf("listar: %+v %+v %v", lista, clima, err)
 	}
+
+	// Alta con un clima que no deja operar: la pista se crea, pero cerrada por el clima (23.5).
+	nueva, err := pistas.AltaDePista(ctx, "01-19")
+	if err != nil || nueva.Abierta || nueva.CerradaPor != domain.CerradaPorClima {
+		t.Fatalf("alta con mal clima: %+v %v", nueva, err)
+	}
+	guardada, err := repo.Pistas(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range guardada {
+		if p.ID == "01-19" && (p.Abierta || p.CerradaPor != domain.CerradaPorClima) {
+			t.Errorf("en la base quedó %+v, se esperaba cerrada por el clima", p)
+		}
+	}
 }
