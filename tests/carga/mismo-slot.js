@@ -43,7 +43,6 @@ export function setup() {
       JSON.stringify({
         flight_number: numeroDeVuelo(Date.now() + i),
         type: 'departure',
-        scope: 'domestic',
         origin: 'Córdoba',
         destination: 'Buenos Aires',
         scheduled_at: inicio,

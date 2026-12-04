@@ -62,7 +62,6 @@ export default function (datos) {
     JSON.stringify({
       flight_number: numeroDeVuelo(i),
       type: arribo ? 'arrival' : 'departure',
-      scope: 'domestic',
       origin: arribo ? 'Buenos Aires' : 'Córdoba',
       destination: arribo ? 'Córdoba' : 'Buenos Aires',
       scheduled_at: inicio,
