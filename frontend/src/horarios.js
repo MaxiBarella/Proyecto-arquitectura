@@ -38,19 +38,34 @@ export function aUTC(fecha, hora) {
   return new Date(`${fecha}T${hora}:00-03:00`).toISOString().replace('.000Z', 'Z');
 }
 
-// El bloque que empieza a la hora "HH:MM" de Argentina más cerca de referencia: del día
-// anterior, del mismo o del siguiente (23.16). Así, para un vuelo de las 23:30, la 01:00 es la
-// del día siguiente y las 22:00, la del mismo día. Nunca uno que ya empezó: entre los que
-// todavía no empezaron, el más cercano. Devuelve el instante en UTC.
-export function bloqueMasCercano(referencia, horaYMinutos, ahora = Date.now()) {
-  const ref = new Date(referencia).getTime();
-  const mediodia = new Date(`${new Date(referencia).toLocaleDateString('en-CA', { timeZone: ZONA })}T12:00:00-03:00`);
-  const candidatos = [-1, 0, 1].map((dias) => {
-    const dia = new Date(mediodia.getTime() + dias * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: ZONA });
-    return aUTC(dia, horaYMinutos);
-  }).filter((c) => new Date(c).getTime() > ahora);
-  return candidatos.reduce((mejor, c) =>
-    Math.abs(new Date(c).getTime() - ref) < Math.abs(new Date(mejor).getTime() - ref) ? c : mejor);
+const QUINCE_MINUTOS = 15 * 60 * 1000;
+
+// El primer momento en que se puede pedir un slot para un vuelo: su horario publicado (23.18),
+// o ahora si ya pasó, porque no se pide un bloque que ya empezó (23.16).
+function desdeCuando(horarioDelVuelo, ahora) {
+  return Math.max(new Date(horarioDelVuelo).getTime(), ahora);
+}
+
+// El primer bloque que se puede pedir para el vuelo, como ["HH", "MM"] de Argentina: el que
+// empieza en su horario o justo después. Para un vuelo de las 11:55 es el de las 12:00.
+export function primerBloque(horarioDelVuelo, ahora = Date.now()) {
+  const desde = desdeCuando(horarioDelVuelo, ahora);
+  return bloqueDe(new Date(Math.ceil(desde / QUINCE_MINUTOS) * QUINCE_MINUTOS).toISOString());
+}
+
+// El bloque que empieza a la hora "HH:MM" de Argentina, el primero desde el horario del vuelo
+// (23.16, 23.18). La fecha sale sola: para un vuelo de las 23:30, la 01:00 es del día siguiente.
+// Devuelve el instante en UTC.
+export function bloqueDesde(horarioDelVuelo, horaYMinutos, ahora = Date.now()) {
+  const desde = desdeCuando(horarioDelVuelo, ahora);
+  const dia = new Date(desde).toLocaleDateString('en-CA', { timeZone: ZONA });
+  const mismoDia = aUTC(dia, horaYMinutos);
+  if (new Date(mismoDia).getTime() >= desde) {
+    return mismoDia;
+  }
+  const siguiente = new Date(new Date(`${dia}T12:00:00-03:00`).getTime() + 24 * 60 * 60 * 1000)
+    .toLocaleDateString('en-CA', { timeZone: ZONA });
+  return aUTC(siguiente, horaYMinutos);
 }
 
 // Los bloques son de 15 minutos (RN-03): se eligen con el turno, la hora y el cuarto de hora,

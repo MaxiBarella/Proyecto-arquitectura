@@ -24,6 +24,7 @@ const NOMBRES = {
   NOT_FLIGHT_OWNER: 'Vuelo de otra aerolínea',
   INVALID_TRANSITION: 'Cambio de estado no permitido',
   FLIGHT_NUMBER_TAKEN: 'Número repetido',
+  SLOT_BEFORE_SCHEDULE: 'Slot antes del horario',
   RUNWAYS_UNAVAILABLE: 'Pistas no responde',
   BOARD_UNAVAILABLE: 'Tablero no disponible',
 

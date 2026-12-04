@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, bloqueMasCercano, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
+import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDesde, primerBloque, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -35,6 +35,7 @@ const MENSAJES = {
   RUNWAY_NOT_FOUND: 'Esa pista no existe.',
   RUNWAYS_UNAVAILABLE: 'No se pudo pedir el slot porque Pistas no responde. El vuelo sigue como estaba; probá de nuevo en un momento.',
   INVALID_TRANSITION: 'El vuelo ya no está en un estado que permita esa acción.',
+  SLOT_BEFORE_SCHEDULE: 'El slot no puede empezar antes del horario publicado del vuelo. Elegí ese horario o uno posterior.',
   FLIGHT_NUMBER_TAKEN:
     'Ya publicaste un vuelo con ese número para ese día. Usá otro número u otra fecha, o cancelá el anterior.',
 };
@@ -316,14 +317,14 @@ function PedirSlot({ vuelo, alAsignar }) {
   const [pista, setPista] = useState(PISTAS[0]);
   const [otraPista, setOtraPista] = useState('');
   // Arranca en el bloque del horario publicado, que es el que se pide casi siempre.
-  const [hora, setHora] = useState(() => bloqueDe(inicial)[0]);
-  const [minutos, setMinutos] = useState(() => bloqueDe(inicial)[1]);
+  const [hora, setHora] = useState(() => primerBloque(inicial)[0]);
+  const [minutos, setMinutos] = useState(() => primerBloque(inicial)[1]);
   const [error, setError] = useState(null);
   const [libres, setLibres] = useState([]);
   const [enviando, setEnviando] = useState(false);
-  // La fecha no se elige: se calcula como la que deja el bloque más cerca del horario del
-  // vuelo, y se muestra (23.16).
-  const bloque = bloqueMasCercano(inicial, `${hora}:${minutos}`);
+  // La fecha no se elige: es la del primer bloque con esa hora desde el horario del vuelo, y
+  // se muestra (23.16, 23.18).
+  const bloque = bloqueDesde(inicial, `${hora}:${minutos}`);
 
   async function pedirSlot(slot) {
     setError(null);
@@ -364,7 +365,7 @@ function PedirSlot({ vuelo, alAsignar }) {
         )}
         <div className="campo">
           Fecha
-          <span className="valor-fijo" title="Se calcula sola: el día que deja el bloque más cerca del horario del vuelo">
+          <span className="valor-fijo" title="Se calcula sola: la primera vez que llega esa hora desde el horario del vuelo">
             {fecha(bloque)}
           </span>
         </div>
