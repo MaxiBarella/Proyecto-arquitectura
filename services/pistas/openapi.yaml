@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Pistas API
-  version: 0.4.1
+  version: 0.5.0
   summary: Asignación de slots de pista y administración de las pistas.
   description: |
     API del servicio Pistas. Tiene dos partes:
@@ -454,8 +454,14 @@ components:
       properties:
         id:
           type: string
-          description: Nombre de la pista, sin barra (4.11). Letras, números y guiones, hasta 10 caracteres.
-          pattern: '^[A-Za-z0-9-]{1,10}$'
+          description: >-
+            Nombre real de la pista, sin barra (4.11, 23.7): los dos rumbos de 01 a 36, el menor
+            primero, que difieren en 18, separados por un guion. Con pistas paralelas, cada extremo
+            lleva L, C o R, y se corresponden L con R y C con C. Ejemplos: `05-23`, `18L-36R`.
+            El patrón no alcanza para todo: lo que no cumple el resto de la regla también responde
+            `400` con `INVALID_REQUEST`.
+          pattern: '^[0-9]{2}[LCR]?-[0-9]{2}[LCR]?$'
+          example: '09-27'
 
     Runway:
       type: object
