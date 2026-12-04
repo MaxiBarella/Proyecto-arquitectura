@@ -92,6 +92,10 @@ func isConflict(err error) bool {
 func (r *Repository) Create(ctx context.Context, f *domain.Flight, events ...domain.Event) error {
 	return r.transaction(ctx, func(tx *gorm.DB) error {
 		if err := tx.Create(toRow(f)).Error; err != nil {
+			// El único índice que puede chocar al crear es el del número del día (23.12).
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return domain.ErrFlightNumberTaken
+			}
 			return fmt.Errorf("guardar el vuelo: %w", err)
 		}
 		return insertEvents(tx, f.Version, events)

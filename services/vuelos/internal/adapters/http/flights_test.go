@@ -24,6 +24,8 @@ type memStore struct {
 	mu      sync.Mutex
 	flights map[string]domain.Flight
 	outbox  []domain.Event
+	// createErr, si no es nil, es lo que devuelve Create, como el índice único de MySQL.
+	createErr error
 }
 
 func newMemStore() *memStore { return &memStore{flights: map[string]domain.Flight{}} }
@@ -31,6 +33,9 @@ func newMemStore() *memStore { return &memStore{flights: map[string]domain.Fligh
 func (m *memStore) Create(_ context.Context, f *domain.Flight, events ...domain.Event) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	if m.createErr != nil {
+		return m.createErr
+	}
 	m.flights[f.ID] = *f
 	m.outbox = append(m.outbox, events...)
 	return nil
@@ -322,6 +327,16 @@ func TestRequestSlotAccepted(t *testing.T) {
 	// A Pistas le llega el tipo del vuelo, para la prioridad de los arribos (4.12).
 	if len(s.slots.got) != 1 || s.slots.got[0].FlightType != domain.Departure || s.slots.got[0].FlightID != f.ID {
 		t.Errorf("pedido a Pistas: %+v", s.slots.got)
+	}
+}
+
+// 23.12: un número repetido el mismo día responde 409 con FLIGHT_NUMBER_TAKEN.
+func TestPublishRepeatedNumber(t *testing.T) {
+	s := newServer()
+	s.store.createErr = domain.ErrFlightNumberTaken
+	rec := s.do(t, http.MethodPost, "/flights", aerolineasArgentinas, departure())
+	if p := decode[problem](t, rec); rec.Code != http.StatusConflict || p.Code != codeFlightNumberTaken {
+		t.Errorf("got %d %s", rec.Code, rec.Body.String())
 	}
 }
 

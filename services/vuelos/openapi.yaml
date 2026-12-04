@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.3.0
+  version: 0.4.0
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -47,6 +47,11 @@ paths:
         Para un despegue (`departure`), el origen tiene que ser Córdoba; para un arribo
         (`arrival`), el destino. El origen y el destino no pueden ser iguales (RN-40), y el
         horario no puede estar en el pasado (RN-41).
+
+        No puede haber dos vuelos con el mismo número el mismo día, en hora de Argentina
+        (23.12, RN-44). Un vuelo cancelado no cuenta, así se puede volver a publicar (RN-28).
+        Si ya hay uno, responde `409` con `FLIGHT_NUMBER_TAKEN`. Por eso, repetir una
+        publicación que ya se guardó también responde `409` (12.8).
       parameters:
         - $ref: '#/components/parameters/XUserId'
         - $ref: '#/components/parameters/XUserRoleAirline'
@@ -97,6 +102,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/FlightNumberTaken'
         '500':
           $ref: '#/components/responses/InternalError'
 
@@ -565,6 +572,7 @@ components:
             - SLOT_TAKEN
             - RUNWAY_CLOSED
             - INVALID_TRANSITION
+            - FLIGHT_NUMBER_TAKEN
             - RUNWAYS_UNAVAILABLE
             - BOARD_UNAVAILABLE
             - INTERNAL_ERROR
@@ -723,6 +731,22 @@ components:
             detail: Un vuelo desviado no se puede cancelar.
             instance: /flights/7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b/cancel
             code: INVALID_TRANSITION
+
+    FlightNumberTaken:
+      description: |
+        Ya hay un vuelo no cancelado de la aerolínea con ese número ese día, en hora de
+        Argentina (23.12, RN-44, CA-45).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: /problems/flight-number-taken
+            title: Número de vuelo repetido
+            status: 409
+            detail: ya hay un vuelo con ese número ese día
+            instance: /flights
+            code: FLIGHT_NUMBER_TAKEN
 
     RunwaysUnavailable:
       description: |

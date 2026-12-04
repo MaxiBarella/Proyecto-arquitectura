@@ -464,3 +464,67 @@ func TestTwoRelaysDoNotPublishTheSameEvent(t *testing.T) {
 		}
 	}
 }
+
+// 23.12: no hay dos vuelos con el mismo número el mismo día (en hora de Argentina), salvo
+// que uno esté cancelado.
+func TestFlightNumberOncePerDay(t *testing.T) {
+	r := newRepo(t)
+	first := newFlight(t, "AR", "AR1550", block)
+	if err := r.Create(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Create(ctx, newFlight(t, "AR", "AR1550", block.Add(3*time.Hour))); !errors.Is(err, domain.ErrFlightNumberTaken) {
+		t.Errorf("mismo número el mismo día: got %v, want ErrFlightNumberTaken", err)
+	}
+	if err := r.Create(ctx, newFlight(t, "AR", "AR1550", block.Add(24*time.Hour))); err != nil {
+		t.Errorf("mismo número otro día: %v", err)
+	}
+	if err := r.Create(ctx, newFlight(t, "LA", "LA1550", block)); err != nil {
+		t.Errorf("mismos números de otra aerolínea: %v", err)
+	}
+	// Las 01:00 UTC del día siguiente son las 22:00 del mismo día en Argentina.
+	sameDayInArgentina := time.Date(block.Year(), block.Month(), block.Day()+1, 1, 0, 0, 0, time.UTC)
+	if err := r.Create(ctx, newFlight(t, "AR", "AR1550", sameDayInArgentina)); !errors.Is(err, domain.ErrFlightNumberTaken) {
+		t.Errorf("mismo día en Argentina, otro en UTC: got %v, want ErrFlightNumberTaken", err)
+	}
+
+	// Cancelado, el número queda libre para volver a publicarlo (RN-28).
+	if _, err := r.Update(ctx, first.ID, func(f *domain.Flight) ([]domain.Event, error) {
+		return nil, f.Cancel("AR", now)
+	}); err != nil {
+		t.Fatalf("cancelar: %v", err)
+	}
+	if err := r.Create(ctx, newFlight(t, "AR", "AR1550", block)); err != nil {
+		t.Errorf("después de cancelar: %v", err)
+	}
+}
+
+// 23.12: dos pedidos a la vez con el mismo número y día. Lo resuelve el índice único, así
+// que vale aunque cada uno llegue a una instancia distinta de Vuelos.
+func TestFlightNumberOncePerDayConcurrent(t *testing.T) {
+	r := newRepo(t)
+	const n = 8
+	var wg sync.WaitGroup
+	errs := make(chan error, n)
+	for i := 0; i < n; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs <- r.Create(ctx, newFlight(t, "AR", "AR1550", block))
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	created := 0
+	for err := range errs {
+		switch {
+		case err == nil:
+			created++
+		case !errors.Is(err, domain.ErrFlightNumberTaken):
+			t.Errorf("error inesperado: %v", err)
+		}
+	}
+	if created != 1 {
+		t.Errorf("se crearon %d vuelos con el mismo número el mismo día, se esperaba 1", created)
+	}
+}
