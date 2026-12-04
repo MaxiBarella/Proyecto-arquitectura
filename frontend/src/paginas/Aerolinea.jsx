@@ -35,6 +35,8 @@ const MENSAJES = {
   RUNWAY_NOT_FOUND: 'Esa pista no existe.',
   RUNWAYS_UNAVAILABLE: 'No se pudo pedir el slot porque Pistas no responde. El vuelo sigue como estaba; probá de nuevo en un momento.',
   INVALID_TRANSITION: 'El vuelo ya no está en un estado que permita esa acción.',
+  FLIGHT_NUMBER_TAKEN:
+    'Ya publicaste un vuelo con ese número para ese día. Usá otro número u otra fecha, o cancelá el anterior.',
 };
 
 function conMensaje(e) {
