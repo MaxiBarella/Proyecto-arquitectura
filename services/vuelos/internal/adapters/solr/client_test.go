@@ -19,7 +19,7 @@ var block = time.Date(2026, 11, 10, 18, 0, 0, 0, time.UTC)
 func flight() queries.IndexedFlight {
 	return queries.IndexedFlight{
 		FlightUpdatedData: commands.FlightUpdatedData{
-			ID: "vuelo-1", FlightNumber: "AR1550", Airline: "AR", Type: "departure", Scope: "domestic",
+			ID: "vuelo-1", FlightNumber: "AR1550", Airline: "AR", Type: "departure",
 			Origin: "Córdoba", Destination: "Buenos Aires", ScheduledAt: block.Add(-time.Hour), Status: "scheduled",
 			Slot: &commands.FlightSlotData{RunwayID: "05-23", BlockStart: block},
 		},

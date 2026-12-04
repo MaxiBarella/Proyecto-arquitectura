@@ -14,7 +14,6 @@ type flightRow struct {
 	FlightNumber string
 	Airline      string
 	Type         string
-	Scope        string
 	Origin       string
 	Destination  string
 	ScheduledAt  time.Time
@@ -54,7 +53,6 @@ func toRow(f *domain.Flight) *flightRow {
 		FlightNumber: f.Number,
 		Airline:      f.Airline,
 		Type:         string(f.Type),
-		Scope:        string(f.Scope),
 		Origin:       f.Origin,
 		Destination:  f.Destination,
 		ScheduledAt:  f.ScheduledAt.UTC(),
@@ -80,7 +78,6 @@ func (row *flightRow) toDomain() *domain.Flight {
 		Number:      row.FlightNumber,
 		Airline:     row.Airline,
 		Type:        domain.FlightType(row.Type),
-		Scope:       domain.Scope(row.Scope),
 		Origin:      row.Origin,
 		Destination: row.Destination,
 		ScheduledAt: row.ScheduledAt.UTC(),

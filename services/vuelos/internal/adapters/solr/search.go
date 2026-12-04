@@ -20,7 +20,6 @@ import (
 var sorts = map[string]string{
 	queries.SortByTime:    "board_at asc, flight_number asc",
 	queries.SortByAirline: "airline asc, board_at asc, flight_number asc",
-	queries.SortByScope:   "scope asc, board_at asc, flight_number asc",
 }
 
 // Search busca una página del tablero en el core (ADR-006).
@@ -93,7 +92,6 @@ func fromDocument(d document) queries.IndexedFlight {
 			FlightNumber: d.FlightNumber,
 			Airline:      d.Airline,
 			Type:         d.Type,
-			Scope:        d.Scope,
 			Origin:       d.Origin,
 			Destination:  d.Destination,
 			ScheduledAt:  d.ScheduledAt.UTC(),

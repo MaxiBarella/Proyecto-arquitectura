@@ -57,7 +57,6 @@ func ValidateSlot(s Slot) error {
 type NewFlightData struct {
 	Number      string
 	Type        FlightType
-	Scope       Scope
 	Origin      string
 	Destination string
 	ScheduledAt time.Time
@@ -69,7 +68,6 @@ type Flight struct {
 	Number      string
 	Airline     string
 	Type        FlightType
-	Scope       Scope
 	Origin      string
 	Destination string
 	ScheduledAt time.Time
@@ -94,9 +92,6 @@ func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, err
 	}
 	if d.Type != Arrival && d.Type != Departure {
 		return nil, fmt.Errorf("%w: el tipo tiene que ser arrival o departure", ErrInvalidFlight)
-	}
-	if d.Scope != Domestic && d.Scope != International {
-		return nil, fmt.Errorf("%w: el ámbito tiene que ser domestic o international", ErrInvalidFlight)
 	}
 	origin := CityName(d.Origin)
 	destination := CityName(d.Destination)
@@ -131,7 +126,6 @@ func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, err
 		Number:      airline + d.Number,
 		Airline:     airline,
 		Type:        d.Type,
-		Scope:       d.Scope,
 		Origin:      origin,
 		Destination: destination,
 		ScheduledAt: d.ScheduledAt.UTC(),

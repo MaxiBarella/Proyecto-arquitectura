@@ -66,9 +66,9 @@ func boardFilter(c *gin.Context) (queries.BoardFilter, string) {
 		return f, fmt.Sprintf("%q no es un estado válido.", f.Status)
 	}
 	switch f.Sort {
-	case queries.SortByTime, queries.SortByAirline, queries.SortByScope:
+	case queries.SortByTime, queries.SortByAirline:
 	default:
-		return f, "sort tiene que ser scheduled_at, airline o scope."
+		return f, "sort tiene que ser scheduled_at o airline."
 	}
 	if len([]rune(f.Query)) > maxQueryLength {
 		return f, fmt.Sprintf("q puede tener hasta %d caracteres.", maxQueryLength)
@@ -97,7 +97,6 @@ func boardResponse(f *queries.IndexedFlight) flightResponse {
 		FlightNumber: f.FlightNumber,
 		Airline:      f.Airline,
 		Type:         f.Type,
-		Scope:        f.Scope,
 		Origin:       f.Origin,
 		Destination:  f.Destination,
 		ScheduledAt:  f.ScheduledAt.UTC(),

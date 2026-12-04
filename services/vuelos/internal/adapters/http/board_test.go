@@ -35,7 +35,7 @@ func newBoardServer(board *fakeBoard) *testServer {
 // El tablero es público: responde sin los encabezados de identidad (RN-30).
 func TestBoardIsPublic(t *testing.T) {
 	board := &fakeBoard{flights: []queries.IndexedFlight{{FlightUpdatedData: commands.FlightUpdatedData{
-		ID: "v1", FlightNumber: "AR1550", Airline: "AR", Type: "departure", Scope: "domestic", Status: "pending_slot"}}}}
+		ID: "v1", FlightNumber: "AR1550", Airline: "AR", Type: "departure", Status: "pending_slot"}}}}
 	s := newBoardServer(board)
 	rec := s.do(t, http.MethodGet, "/board?airline=ar&q=%20cordoba%20&type=departure&sort=airline&page=2&date=2026-10-23", nil, nil)
 	if rec.Code != http.StatusOK {
