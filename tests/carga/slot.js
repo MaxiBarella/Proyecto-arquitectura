@@ -60,7 +60,7 @@ export default function (datos) {
   const publicado = http.post(
     `${BASE}/api/vuelos/flights`,
     JSON.stringify({
-      flight_number: numeroDeVuelo(aerolinea, i),
+      flight_number: numeroDeVuelo(i),
       type: arribo ? 'arrival' : 'departure',
       scope: 'domestic',
       origin: arribo ? 'Buenos Aires' : 'Córdoba',
