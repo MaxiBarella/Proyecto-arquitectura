@@ -146,7 +146,7 @@ func decode[T any](t *testing.T, rec *httptest.ResponseRecorder) T {
 
 func departure() map[string]any {
 	return map[string]any{
-		"flight_number": "AR1550",
+		"flight_number": "1550",
 		"type":          "departure",
 		"scope":         "domestic",
 		"origin":        "Córdoba",
