@@ -27,6 +27,8 @@ const MENSAJES = {
   RUNWAY_ALREADY_EXISTS: 'Ya hay una pista con ese nombre.',
   RUNWAY_NOT_FOUND: 'Esa pista no existe.',
   ALTERNATE_NOT_FOUND: 'Ese aeropuerto no está en la lista de alternativos.',
+  LAST_ALTERNATE_AVAILABLE:
+    'No se puede: es el único aeropuerto alternativo disponible y tiene que quedar al menos uno para los desvíos.',
   UNAVAILABLE: 'Pistas no responde. Probá de nuevo en un momento.',
 };
 
@@ -277,16 +279,24 @@ function AltaDePista({ hacer }) {
 function Alternativos({ lista, hacer }) {
   function cambiar(a) {
     const accion = a.available ? 'disable' : 'enable';
-    hacer(
-      () => pedir(`/pistas/alternate-airports/${a.icao}/${accion}`, { metodo: 'POST' }),
-      `${a.name} ${a.available ? 'ya no está disponible' : 'vuelve a estar disponible'}.`,
-    );
+    // Si es el último disponible y no es el más cercano, Pistas vuelve a habilitar al más
+    // cercano, así nunca quedan todos no disponibles (23.9).
+    const disponibles = lista.filter((x) => x.available);
+    const vuelveElPrimero = a.available && disponibles.length === 1 && lista[0].icao !== a.icao;
+    let mensaje = `${a.name} ${a.available ? 'ya no está disponible' : 'vuelve a estar disponible'}.`;
+    if (vuelveElPrimero) {
+      mensaje += ` No pueden quedar todos no disponibles: ${lista[0].name} volvió a quedar disponible.`;
+    }
+    hacer(() => pedir(`/pistas/alternate-airports/${a.icao}/${accion}`, { metodo: 'POST' }), mensaje);
   }
 
   return (
     <div className="tarjeta">
       <h2>Aeropuertos alternativos</h2>
-      <p className="ayuda">Un arribo desviado va al primero disponible de la lista.</p>
+      <p className="ayuda">
+        Un arribo desviado va al primero disponible de la lista. Siempre queda al menos uno: si marcás
+        el último, {lista[0]?.name ?? 'el más cercano'} vuelve a quedar disponible.
+      </p>
       <table className="tabla">
         <thead>
           <tr>

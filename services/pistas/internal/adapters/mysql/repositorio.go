@@ -171,6 +171,10 @@ func (t *transaccion) Alternativos(ctx context.Context) ([]domain.Alternativo, e
 	return alternativos(t.db.WithContext(ctx))
 }
 
+func (t *transaccion) AlternativosConBloqueo(ctx context.Context) ([]domain.Alternativo, error) {
+	return alternativos(t.db.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}))
+}
+
 func (t *transaccion) ClimaActual(ctx context.Context) (domain.EstadoClima, error) {
 	return climaActual(t.db.WithContext(ctx))
 }

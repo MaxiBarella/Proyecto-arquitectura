@@ -149,6 +149,10 @@ func (h *handlers) responderError(c *gin.Context, err error) {
 	case errors.Is(err, domain.ErrAlternativoInexistente):
 		responder(c, problema{Type: "/problems/alternate-not-found", Title: "Aeropuerto alternativo no encontrado",
 			Status: http.StatusNotFound, Code: "ALTERNATE_NOT_FOUND"})
+	case errors.Is(err, domain.ErrUltimoAlternativo):
+		responder(c, problema{Type: "/problems/last-alternate-available", Title: "Tiene que quedar un alternativo disponible",
+			Status: http.StatusConflict, Detail: "Es el último aeropuerto alternativo disponible: no se puede marcar como no disponible.",
+			Code: "LAST_ALTERNATE_AVAILABLE"})
 	case errors.Is(err, domain.ErrVueloConSlot):
 		responder(c, problema{Type: "/problems/flight-already-has-slot", Title: "El vuelo ya tiene un slot",
 			Status: http.StatusConflict, Code: "FLIGHT_ALREADY_HAS_SLOT"})

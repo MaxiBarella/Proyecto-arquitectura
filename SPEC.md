@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.7, para la presentación grupal (11/11/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.8, para la defensa final (4/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -144,8 +144,8 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 
 | ID | Regla |
 |---|---|
-| RN-25 | La lista de aeropuertos alternativos, ordenada por distancia desde Córdoba, es: San Luis (`SAOU`), Rosario (`SAAR`), Mendoza (`SAME`), Aeroparque (`SABE`) y Ezeiza (`SAEZ`). Un arribo desviado va al primero de la lista que esté disponible. Se asume que siempre hay uno disponible. |
-| RN-26 | El operador puede marcar un aeropuerto alternativo como no disponible, y entonces se saltea. El sistema no consulta el estado de los otros aeropuertos. |
+| RN-25 | La lista de aeropuertos alternativos, ordenada por distancia desde Córdoba, es: San Luis (`SAOU`), Rosario (`SAAR`), Mendoza (`SAME`), Aeroparque (`SABE`) y Ezeiza (`SAEZ`). Un arribo desviado va al primero de la lista que esté disponible. Siempre hay uno disponible (RN-26). |
+| RN-26 | El operador puede marcar un aeropuerto alternativo como no disponible, y entonces se saltea. El sistema no consulta el estado de los otros aeropuertos. Nunca quedan todos no disponibles: si el operador marca el último disponible, San Luis (`SAOU`), el más cercano, vuelve a quedar disponible; y si el último disponible es San Luis, no se puede marcar. |
 
 ### Vuelos
 
@@ -253,6 +253,7 @@ Cada criterio indica la regla que comprueba.
 | CA-20 | RN-24 | Dado que el servicio de clima no puede obtener los datos, entonces ninguna pista cambia de estado sola, el operador ve un aviso y puede cerrar o reabrir pistas a mano. |
 | CA-21 | RN-25 | Dado un arribo que pasa a "Desviado" con todos los alternativos disponibles, entonces se le asigna San Luis (`SAOU`), el más cercano de la lista. |
 | CA-22 | RN-26 | Dado que el operador marcó como no disponible el alternativo más cercano, cuando un arribo pasa a "Desviado", entonces se le asigna el siguiente de la lista. |
+| CA-43 | RN-26 | Dado que el único alternativo disponible es Rosario (`SAAR`), cuando el operador lo marca como no disponible, entonces Rosario queda no disponible y San Luis (`SAOU`) vuelve a quedar disponible. Dado que el único disponible es San Luis, cuando el operador intenta marcarlo, entonces se rechaza y sigue disponible. |
 | CA-24 | RN-16 | Dada una pista cerrada a mano, cuando el clima permite operar, entonces la pista sigue cerrada hasta que el operador la reabre. |
 | CA-25 | RN-29 | Dada una condición forzada por el operador que no permite operar, cuando el dato real sí lo permite, entonces las pistas siguen cerradas hasta que el operador quita la condición. |
 | CA-40 | RN-42 | Dada una pista cerrada por el clima y el servicio de clima con datos, cuando el operador intenta reabrirla, entonces se rechaza y la pista sigue cerrada. |
@@ -294,7 +295,6 @@ Cada criterio indica la regla que comprueba.
 - **Pasajeros con cuenta:** no hay registro ni inicio de sesión de pasajeros, ni avisos personalizados.
 - **Registro de cuentas:** las cuentas de aerolínea y de operador se cargan al arrancar.
 - **Más de un aeropuerto:** no se coordinan slots con el aeropuerto del otro extremo del vuelo, ni se consulta el estado ni el clima de los aeropuertos alternativos.
-- **Sin alternativo disponible:** no se contempla el caso en que todos los aeropuertos alternativos estén no disponibles.
 - **Reasignación automática:** el sistema no le busca un slot nuevo a un vuelo demorado; lo pide la aerolínea.
 - **Cambio de slot:** un vuelo programado no cambia de slot; se cancela y se publica de nuevo.
 - **Operación del día del vuelo:** embarque, puertas, rodaje, equipaje y control de tráfico aéreo.
@@ -322,7 +322,7 @@ Puntos que las decisiones tomadas no resuelven. Cada uno necesita una decisión 
 | 13 | **Resuelto en la versión 0.2:** la aptitud operativa es una sola (decisión 6.7). | RN-15, F-18 |
 | 14 | **Resuelto en la versión 0.5:** se consumen las notificaciones por email de Recién hecho, para avisarle a la aerolínea cuando el clima le demora o le desvía un vuelo (decisión 27.1). | F-19 |
 | 15 | **Resuelto en la versión 0.3:** la lista de alternativos es SAOU, SAAR, SAME, SABE y SAEZ (decisión 18). | RN-25, F-20 |
-| 16 | **Resuelto en la versión 0.3:** no se contempla; se asume que siempre hay un alternativo disponible (decisión 18). | RN-25, RN-26 |
+| 16 | **Resuelto en la versión 0.3:** no se contempla; se asume que siempre hay un alternativo disponible (decisión 18). **En la versión 0.8** el sistema lo garantiza: si se marca el último, vuelve San Luis (decisión 23.9). | RN-25, RN-26, CA-43 |
 | 17 | **Resuelto en la versión 0.3:** la condición forzada dura hasta que el operador la quita y manda sobre el dato real (decisión 18). Cómo se entera el sistema de que Clima no tiene datos es de arquitectura: es el evento "Clima sin datos" de la sección 4 de decisiones.md, que se suma al ADR-005 en su validación. | RN-24, RN-29, F-12, F-21 |
 | 18 | **Resuelto en la versión 0.3:** el bloque pedido no tiene que coincidir con el horario publicado; con slot, vale el horario del bloque (decisión 18). Apareció al escribir los endpoints de Vuelos. | RN-38, RN-39 |
 | 19 | **Resuelto en la versión 0.3:** un vuelo no puede tener el mismo origen y destino (decisión 18). Apareció en la revisión del pull request #19. | RN-40 |
@@ -342,3 +342,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.5 | 30/10/2026 | Incorpora el pendiente 21 de la decisión 18. Sin filtro de fecha, el tablero muestra los vuelos de hoy en adelante (RN-33). Los empates se ordenan por horario y después por número de vuelo (RN-35). Se suman los criterios CA-38 y CA-39 y se cierra el pendiente 21. Incorpora también la 27.1: F-19 pasa a ser el aviso por email a la aerolínea cuando el clima le demora o le desvía un vuelo, y se cierra el pendiente 14. |
 | 0.6 | 9/11/2026 | Incorpora la 23.4: una pista cerrada por el clima solo se reabre a mano cuando Clima no tiene datos (RN-42, CA-40). Lo pidió Male en la revisión del #53. Aclara que el cierre alcanza a los bloques que todavía no empezaron, como dice la decisión 18 (pendiente 3), en RN-17, RN-18 y CA-41. |
 | 0.7 | 9/11/2026 | Incorpora la 23.6: mientras Clima tenga datos que no permiten operar, tampoco se reabre a mano una pista cerrada por el operador (RN-42, CA-42). Apareció en la revisión del #73: cerrar a mano una pista que cerró el clima y reabrirla dejaba una pista abierta con mal clima. |
+| 0.8 | 4/12/2026 | Incorpora la 23.9: nunca quedan todos los alternativos no disponibles; si se marca el último, vuelve San Luis (RN-25, RN-26, CA-43). Deja de estar fuera de alcance el caso sin alternativo disponible, que el pendiente 16 había dejado como supuesto. |

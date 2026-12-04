@@ -127,16 +127,35 @@ func (a *Pistas) ListarAlternativos(ctx context.Context) ([]domain.Alternativo, 
 }
 
 // CambiarDisponibilidad marca un alternativo como disponible o no (F-20, RN-26). Vale para los
-// arribos que se desvíen de ahí en adelante.
+// arribos que se desvíen de ahí en adelante. Nunca quedan todos no disponibles: si el operador
+// marca el último, vuelve a quedar disponible el más cercano, San Luis; y San Luis no se puede
+// marcar si es el único disponible (23.9).
 func (a *Pistas) CambiarDisponibilidad(ctx context.Context, icao string, disponible bool) (domain.Alternativo, error) {
 	var alt domain.Alternativo
+	var respaldo string
 	err := a.conReintentos(ctx, func(ctx context.Context, tx ports.Transaccion) error {
+		respaldo = ""
+		if !disponible {
+			// Nunca quedan todos no disponibles: si no queda otro, vuelve el más cercano (23.9).
+			alternativos, err := tx.AlternativosConBloqueo(ctx)
+			if err != nil {
+				return err
+			}
+			if respaldo, err = domain.RespaldoAlDeshabilitar(alternativos, icao); err != nil {
+				return err
+			}
+		}
 		var err error
-		alt, err = tx.GuardarAlternativo(ctx, icao, disponible)
+		if alt, err = tx.GuardarAlternativo(ctx, icao, disponible); err != nil {
+			return err
+		}
+		if respaldo != "" {
+			_, err = tx.GuardarAlternativo(ctx, respaldo, true)
+		}
 		return err
 	})
 	if err == nil {
-		slog.InfoContext(ctx, "alternativo actualizado", "icao", icao, "disponible", disponible)
+		slog.InfoContext(ctx, "alternativo actualizado", "icao", icao, "disponible", disponible, "habilitado_de_respaldo", respaldo)
 	}
 	return alt, err
 }
