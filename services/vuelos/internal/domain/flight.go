@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // HomeCity es la ciudad de nuestro aeropuerto (RN-01). Un despegue sale de acá y un
@@ -97,8 +98,8 @@ func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, err
 	if d.Scope != Domestic && d.Scope != International {
 		return nil, fmt.Errorf("%w: el ámbito tiene que ser domestic o international", ErrInvalidFlight)
 	}
-	origin := strings.TrimSpace(d.Origin)
-	destination := strings.TrimSpace(d.Destination)
+	origin := CityName(d.Origin)
+	destination := CityName(d.Destination)
 	if origin == "" || destination == "" {
 		return nil, fmt.Errorf("%w: faltan el origen o el destino", ErrInvalidFlight)
 	}
@@ -139,6 +140,30 @@ func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, err
 		CreatedAt:   now,
 		UpdatedAt:   now,
 	}, nil
+}
+
+// conectores son las palabras que van en minúscula dentro del nombre de una ciudad, como en
+// "Río de Janeiro" o "San Carlos de Bariloche" (23.15).
+var conectores = map[string]bool{
+	"de": true, "del": true, "la": true, "las": true, "los": true, "el": true, "y": true,
+	"da": true, "do": true, "das": true, "dos": true,
+}
+
+// CityName arregla cómo está escrito el nombre de una ciudad (23.15): saca los espacios de
+// más y pone en mayúscula la primera letra de cada palabra, salvo los conectores que no van
+// primeros. "  buenos   AIRES " queda "Buenos Aires" y "rio de janeiro", "Rio de Janeiro".
+func CityName(s string) string {
+	palabras := strings.Fields(s)
+	for i, p := range palabras {
+		runas := []rune(strings.ToLower(p))
+		if i > 0 && conectores[string(runas)] {
+			palabras[i] = string(runas)
+			continue
+		}
+		runas[0] = unicode.ToUpper(runas[0])
+		palabras[i] = string(runas)
+	}
+	return strings.Join(palabras, " ")
 }
 
 // withoutAccents saca los tildes, para aceptar "Cordoba" igual que "Córdoba".
