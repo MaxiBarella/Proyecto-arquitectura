@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.9, para la defensa final (4/12/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.10, para la defensa final (4/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -161,6 +161,7 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 | RN-40 | Un vuelo no puede tener el mismo origen y destino. |
 | RN-41 | No se puede publicar un vuelo con horario en el pasado. Se compara con el momento en que se publica. |
 | RN-43 | El número de vuelo empieza con el código de la aerolínea dueña, seguido de 1 a 4 números. La aerolínea escribe solo los números y el sistema agrega el código: `1550` de AR queda `AR1550`. |
+| RN-44 | Una aerolínea no puede tener dos vuelos con el mismo número el mismo día, en hora de Argentina. Otro día sí. Un vuelo cancelado no cuenta, así se puede volver a publicar (RN-28). |
 
 ### Datos de un vuelo
 
@@ -275,6 +276,7 @@ Cada criterio indica la regla que comprueba.
 | CA-34 | RN-40 | Dado un vuelo con origen y destino iguales, cuando la aerolínea lo publica, entonces se rechaza. |
 | CA-35 | RN-41 | Dado un vuelo con horario anterior al momento de publicarlo, cuando la aerolínea lo publica, entonces se rechaza. |
 | CA-44 | RN-43 | Dada la aerolínea AR, cuando publica un vuelo con el número `1550`, entonces queda `AR1550`. Cuando lo publica con `AR1550`, `LA1550` o un número con letras o de más de 4 cifras, entonces se rechaza. |
+| CA-45 | RN-44 | Dado un vuelo AR1550 publicado para un día, cuando la aerolínea publica otro AR1550 para ese mismo día, entonces se rechaza; para otro día, se acepta. Si el primero está cancelado, también se acepta el mismo día. |
 | CA-28 | RN-28 | Dado un vuelo programado, cuando la aerolínea pide otro slot para él, entonces el pedido se rechaza y el vuelo conserva su slot. |
 
 ### Tablero
@@ -346,3 +348,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.7 | 9/11/2026 | Incorpora la 23.6: mientras Clima tenga datos que no permiten operar, tampoco se reabre a mano una pista cerrada por el operador (RN-42, CA-42). Apareció en la revisión del #73: cerrar a mano una pista que cerró el clima y reabrirla dejaba una pista abierta con mal clima. |
 | 0.8 | 4/12/2026 | Incorpora la 23.9: nunca quedan todos los alternativos no disponibles; si se marca el último, vuelve San Luis (RN-25, RN-26, CA-43). Deja de estar fuera de alcance el caso sin alternativo disponible, que el pendiente 16 había dejado como supuesto. |
 | 0.9 | 4/12/2026 | Incorpora la 23.11: la aerolínea escribe solo los números del vuelo y el sistema agrega su código adelante (RN-43, CA-44). Antes se podía publicar un vuelo sin código, como `3500`, o con el de otra aerolínea. |
+| 0.10 | 4/12/2026 | Incorpora la 23.12: no se repite un número de vuelo el mismo día, salvo que el anterior esté cancelado (RN-44, CA-45). |
