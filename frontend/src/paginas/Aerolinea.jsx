@@ -158,7 +158,7 @@ export default function Aerolinea() {
 // Publicar un vuelo (F-02). El vuelo queda pendiente de slot (RN-06).
 function Publicar({ aerolinea, alPublicar }) {
   const vacio = {
-    numero: aerolinea || '', tipo: 'departure', ambito: 'domestic', ciudad: '', fecha: hoy(),
+    numero: '', tipo: 'departure', ambito: 'domestic', ciudad: '', fecha: hoy(),
     turno: 'AM', hora: '', minutos: '00',
   };
   const [datos, setDatos] = useState(vacio);
@@ -176,7 +176,7 @@ function Publicar({ aerolinea, alPublicar }) {
       const vuelo = await pedir('/vuelos/flights', {
         metodo: 'POST',
         cuerpo: {
-          flight_number: datos.numero.trim().toUpperCase(),
+          flight_number: datos.numero,
           type: datos.tipo,
           scope: datos.ambito,
           origin: despegue ? CORDOBA : datos.ciudad.trim(),
@@ -199,7 +199,21 @@ function Publicar({ aerolinea, alPublicar }) {
       <div className="fila">
         <label className="campo">
           Número
-          <input value={datos.numero} onChange={cambiar('numero')} placeholder="AR1550" required pattern="[A-Za-z0-9]{2}[0-9]{1,4}" size={8} />
+          {/* El código de la aerolínea queda fijo: se escriben solo los números y Vuelos lo
+              agrega adelante (23.11). */}
+          <span className="con-prefijo">
+            <span className="prefijo">{aerolinea}</span>
+            <input
+              value={datos.numero}
+              onChange={(e) => setDatos({ ...datos, numero: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+              placeholder="1550"
+              inputMode="numeric"
+              pattern="[0-9]{1,4}"
+              title="De 1 a 4 números"
+              required
+              size={5}
+            />
+          </span>
         </label>
         <label className="campo">
           Tipo
