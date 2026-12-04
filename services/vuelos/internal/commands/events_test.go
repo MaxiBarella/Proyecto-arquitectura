@@ -49,7 +49,7 @@ var (
 
 func setup(t *testing.T, flightType domain.FlightType, status domain.Status) (*Service, *memMessages, string) {
 	t.Helper()
-	d := domain.NewFlightData{Number: "AR1550", Type: flightType, Scope: domain.Domestic, ScheduledAt: block,
+	d := domain.NewFlightData{Number: "1550", Type: flightType, Scope: domain.Domestic, ScheduledAt: block,
 		Origin: "Córdoba", Destination: "Buenos Aires"}
 	if flightType == domain.Arrival {
 		d.Origin, d.Destination = "Santiago", "Córdoba"

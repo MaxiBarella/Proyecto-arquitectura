@@ -15,7 +15,7 @@ var (
 
 func departureData() NewFlightData {
 	return NewFlightData{
-		Number:      "AR1550",
+		Number:      "1550",
 		Type:        Departure,
 		Scope:       Domestic,
 		Origin:      "Córdoba",
@@ -26,7 +26,7 @@ func departureData() NewFlightData {
 
 func arrivalData() NewFlightData {
 	return NewFlightData{
-		Number:      "LA4021",
+		Number:      "4021",
 		Type:        Arrival,
 		Scope:       International,
 		Origin:      "Santiago",
@@ -90,6 +90,9 @@ func TestNewFlight(t *testing.T) {
 	if f.Status != PendingSlot || f.Slot != nil {
 		t.Errorf("un vuelo nuevo tiene que quedar pendiente y sin slot (RN-06), got %s %v", f.Status, f.Slot)
 	}
+	if f.Number != "AR1550" {
+		t.Errorf("el número tiene que llevar adelante el código de la aerolínea (23.11), got %s", f.Number)
+	}
 
 	if _, err := NewFlight("id-2", "LA", arrivalData(), now); err != nil {
 		t.Errorf("arribo válido: %v", err)
@@ -98,16 +101,21 @@ func TestNewFlight(t *testing.T) {
 
 func TestNewFlightRejectsInvalidData(t *testing.T) {
 	cases := map[string]func(*NewFlightData){
-		"número de vuelo inválido":      func(d *NewFlightData) { d.Number = "ar-1550" },
-		"tipo inválido":                 func(d *NewFlightData) { d.Type = "transit" },
-		"ámbito inválido":               func(d *NewFlightData) { d.Scope = "local" },
-		"sin destino":                   func(d *NewFlightData) { d.Destination = " " },
-		"sin horario":                   func(d *NewFlightData) { d.ScheduledAt = time.Time{} },
-		"despegue que no sale de acá":   func(d *NewFlightData) { d.Origin = "Rosario" },
-		"arribo que no llega acá":       func(d *NewFlightData) { d.Type = Arrival },
-		"despegue con origen en blanco": func(d *NewFlightData) { d.Origin = "" },
-		"origen igual al destino":       func(d *NewFlightData) { d.Destination = "cordoba" },             // RN-40, CA-34
-		"horario en el pasado":          func(d *NewFlightData) { d.ScheduledAt = now.Add(-time.Minute) }, // RN-41, CA-35
+		"número de vuelo inválido":             func(d *NewFlightData) { d.Number = "ar-1550" },
+		"número con el código de la aerolínea": func(d *NewFlightData) { d.Number = "AR1550" }, // 23.11
+		"número de otra aerolínea":             func(d *NewFlightData) { d.Number = "LA1550" },
+		"número con letras":                    func(d *NewFlightData) { d.Number = "15A0" },
+		"número de más de 4 cifras":            func(d *NewFlightData) { d.Number = "15500" },
+		"número vacío":                         func(d *NewFlightData) { d.Number = "" },
+		"tipo inválido":                        func(d *NewFlightData) { d.Type = "transit" },
+		"ámbito inválido":                      func(d *NewFlightData) { d.Scope = "local" },
+		"sin destino":                          func(d *NewFlightData) { d.Destination = " " },
+		"sin horario":                          func(d *NewFlightData) { d.ScheduledAt = time.Time{} },
+		"despegue que no sale de acá":          func(d *NewFlightData) { d.Origin = "Rosario" },
+		"arribo que no llega acá":              func(d *NewFlightData) { d.Type = Arrival },
+		"despegue con origen en blanco":        func(d *NewFlightData) { d.Origin = "" },
+		"origen igual al destino":              func(d *NewFlightData) { d.Destination = "cordoba" },             // RN-40, CA-34
+		"horario en el pasado":                 func(d *NewFlightData) { d.ScheduledAt = now.Add(-time.Minute) }, // RN-41, CA-35
 	}
 	for name, change := range cases {
 		t.Run(name, func(t *testing.T) {

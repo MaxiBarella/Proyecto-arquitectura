@@ -41,7 +41,7 @@ export function setup() {
     const r = http.post(
       `${BASE}/api/vuelos/flights`,
       JSON.stringify({
-        flight_number: numeroDeVuelo(aerolinea, Date.now() + i),
+        flight_number: numeroDeVuelo(Date.now() + i),
         type: 'departure',
         scope: 'domestic',
         origin: 'Córdoba',

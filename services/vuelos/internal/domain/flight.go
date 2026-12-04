@@ -14,7 +14,11 @@ const HomeCity = "Córdoba"
 // BlockDuration es la duración de un bloque de pista (RN-03).
 const BlockDuration = 15 * time.Minute
 
-var flightNumberPattern = regexp.MustCompile(`^[A-Z0-9]{2}[0-9]{1,4}$`)
+// La aerolínea manda solo los números del vuelo, y Vuelos les agrega adelante el código de
+// la aerolínea del token: 1550 de AR queda AR1550 (23.11).
+var flightDigitsPattern = regexp.MustCompile(`^[0-9]{1,4}$`)
+
+var airlineCodePattern = regexp.MustCompile(`^[A-Z0-9]{2}$`)
 
 var icaoPattern = regexp.MustCompile(`^[A-Z]{4}$`)
 
@@ -47,7 +51,8 @@ func ValidateSlot(s Slot) error {
 	return nil
 }
 
-// NewFlightData son los datos que manda la aerolínea al publicar (F-02).
+// NewFlightData son los datos que manda la aerolínea al publicar (F-02). Number son solo
+// los números del vuelo, sin el código de la aerolínea (23.11).
 type NewFlightData struct {
 	Number      string
 	Type        FlightType
@@ -80,11 +85,11 @@ type Flight struct {
 // NewFlight valida los datos y crea el vuelo en "pendiente de slot", sin slot (RN-06).
 // Rechaza origen igual al destino (RN-40) y un horario anterior a now (RN-41).
 func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, error) {
-	if strings.TrimSpace(airline) == "" {
+	if !airlineCodePattern.MatchString(airline) {
 		return nil, fmt.Errorf("%w: falta la aerolínea", ErrInvalidFlight)
 	}
-	if !flightNumberPattern.MatchString(d.Number) {
-		return nil, fmt.Errorf("%w: %q no es un número de vuelo válido", ErrInvalidFlight, d.Number)
+	if !flightDigitsPattern.MatchString(d.Number) {
+		return nil, fmt.Errorf("%w: el número de vuelo son de 1 a 4 números, sin el código de la aerolínea, que se agrega solo", ErrInvalidFlight)
 	}
 	if d.Type != Arrival && d.Type != Departure {
 		return nil, fmt.Errorf("%w: el tipo tiene que ser arrival o departure", ErrInvalidFlight)
@@ -122,7 +127,7 @@ func NewFlight(id, airline string, d NewFlightData, now time.Time) (*Flight, err
 
 	return &Flight{
 		ID:          id,
-		Number:      d.Number,
+		Number:      airline + d.Number,
 		Airline:     airline,
 		Type:        d.Type,
 		Scope:       d.Scope,

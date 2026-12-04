@@ -36,9 +36,10 @@ export function conToken(tok, nombre) {
   };
 }
 
-// Un número de vuelo que no se repite entre corridas: dos letras de la aerolínea y 4 cifras.
-export function numeroDeVuelo(aerolinea, n) {
-  return `${aerolinea}${String(n % 10000).padStart(4, '0')}`;
+// Un número de vuelo que no se repite entre corridas: 4 cifras. Vuelos le agrega adelante el
+// código de la aerolínea del token (23.11).
+export function numeroDeVuelo(n) {
+  return String(n % 10000).padStart(4, '0');
 }
 
 // El comienzo de un bloque de 15 minutos (2.1), a partir de una fecha base y un índice.

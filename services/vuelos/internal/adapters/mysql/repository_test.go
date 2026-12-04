@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -96,10 +97,12 @@ var (
 	block = time.Date(2026, 10, 23, 14, 30, 0, 0, time.UTC)
 )
 
+// newFlight recibe el número completo, como AR1550, y le saca el código de la aerolínea,
+// que NewFlight vuelve a poner (23.11).
 func newFlight(t *testing.T, airline, number string, scheduledAt time.Time) *domain.Flight {
 	t.Helper()
 	f, err := domain.NewFlight(domain.NewID(), airline, domain.NewFlightData{
-		Number:      number,
+		Number:      strings.TrimPrefix(number, airline),
 		Type:        domain.Departure,
 		Scope:       domain.Domestic,
 		Origin:      "Córdoba",

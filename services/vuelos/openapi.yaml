@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.2.1
+  version: 0.3.0
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -58,7 +58,7 @@ paths:
             schema:
               $ref: '#/components/schemas/NewFlight'
             example:
-              flight_number: AR1550
+              flight_number: '1550'
               type: departure
               scope: domestic
               origin: Córdoba
@@ -405,9 +405,14 @@ components:
       properties:
         flight_number:
           type: string
-          pattern: '^[A-Z0-9]{2}[0-9]{1,4}$'
-          description: Número de vuelo.
-          example: AR1550
+          pattern: '^[0-9]{1,4}$'
+          description: |
+            Solo los números del vuelo, de 1 a 4 (23.11). Vuelos les agrega adelante el código
+            de la aerolínea del token: `1550` de AR queda `AR1550`, que es el `flight_number`
+            de la respuesta y del tablero. Con letras, con el código de la aerolínea (`AR1550`)
+            o con más de 4 números responde `400` con `INVALID_REQUEST`. Cambio que rompe
+            respecto de la 0.2: antes se mandaba el número completo.
+          example: '1550'
         type:
           $ref: '#/components/schemas/FlightType'
         scope:
