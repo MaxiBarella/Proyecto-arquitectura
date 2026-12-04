@@ -6,10 +6,12 @@ import (
 	"github.com/MaxiBarella/Proyecto-arquitectura/services/pistas/internal/domain"
 )
 
-// pistaModelo es la tabla de pistas.
+// pistaModelo es la tabla de pistas. Abierta no lleva default: con default, GORM no manda un
+// false en el INSERT, MySQL pone TRUE y una pista que nace cerrada por el clima choca con
+// chk_pistas_cierre (23.5).
 type pistaModelo struct {
 	ID         string  `gorm:"primaryKey;size:10"`
-	Abierta    bool    `gorm:"not null;default:true"`
+	Abierta    bool    `gorm:"not null"`
 	CerradaPor *string `gorm:"size:10"`
 }
 
