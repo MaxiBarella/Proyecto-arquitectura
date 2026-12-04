@@ -130,6 +130,7 @@ type slotRequestBody struct {
 	FlightType string    `json:"flight_type"`
 	RunwayID   string    `json:"runway_id"`
 	BlockStart time.Time `json:"block_start"`
+	NotBefore  time.Time `json:"not_before"`
 }
 
 type slotBody struct {
@@ -153,6 +154,7 @@ func (c *Client) once(ctx context.Context, req commands.SlotRequest) (domain.Slo
 		FlightType: string(req.FlightType),
 		RunwayID:   req.Slot.RunwayID,
 		BlockStart: req.Slot.BlockStart.UTC(),
+		NotBefore:  req.NotBefore.UTC(),
 	})
 	if err != nil {
 		return domain.Slot{}, err

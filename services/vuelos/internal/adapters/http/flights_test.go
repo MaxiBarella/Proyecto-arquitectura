@@ -155,7 +155,8 @@ func departure() map[string]any {
 		"type":          "departure",
 		"origin":        "Córdoba",
 		"destination":   "Buenos Aires",
-		"scheduled_at":  time.Now().UTC().Add(48 * time.Hour).Truncate(time.Minute).Format(time.RFC3339),
+		// Justo al empezar un bloque, así el bloque del horario es el primero que se puede pedir (23.18).
+		"scheduled_at": time.Now().UTC().Add(48 * time.Hour).Truncate(15 * time.Minute).Format(time.RFC3339),
 	}
 }
 
@@ -326,6 +327,30 @@ func TestRequestSlotAccepted(t *testing.T) {
 	// A Pistas le llega el tipo del vuelo, para la prioridad de los arribos (4.12).
 	if len(s.slots.got) != 1 || s.slots.got[0].FlightType != domain.Departure || s.slots.got[0].FlightID != f.ID {
 		t.Errorf("pedido a Pistas: %+v", s.slots.got)
+	}
+}
+
+// 23.18: un bloque que empieza antes del horario publicado se rechaza sin llamar a Pistas, y
+// a Pistas se le pasa el horario publicado para que sugiera libres solo desde ahí.
+func TestRequestSlotBeforeSchedule(t *testing.T) {
+	s := newServer()
+	f := s.publish(t, aerolineasArgentinas)
+	path := "/flights/" + f.ID + "/slot-request"
+
+	rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt.Add(-15*time.Minute)))
+	if p := decode[problem](t, rec); rec.Code != http.StatusBadRequest || p.Code != codeSlotBeforeSchedule {
+		t.Errorf("bloque anterior: got %d %s", rec.Code, rec.Body.String())
+	}
+	if len(s.slots.got) != 0 {
+		t.Errorf("no tenía que llamar a Pistas, llamó %d veces", len(s.slots.got))
+	}
+
+	rec = s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt))
+	if rec.Code != http.StatusAccepted {
+		t.Errorf("bloque del horario: got %d %s", rec.Code, rec.Body.String())
+	}
+	if len(s.slots.got) != 1 || !s.slots.got[0].NotBefore.Equal(f.ScheduledAt) {
+		t.Errorf("a Pistas tenía que llegarle not_before %v: %+v", f.ScheduledAt, s.slots.got)
 	}
 }
 

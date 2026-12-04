@@ -36,6 +36,7 @@ const (
 	codeRunwayClosed       = "RUNWAY_CLOSED"
 	codeInvalidTransition  = "INVALID_TRANSITION"
 	codeFlightNumberTaken  = "FLIGHT_NUMBER_TAKEN"
+	codeSlotBeforeSchedule = "SLOT_BEFORE_SCHEDULE"
 	codeRunwaysUnavailable = "RUNWAYS_UNAVAILABLE"
 	codeInternalError      = "INTERNAL_ERROR"
 	codeBoardUnavailable   = "BOARD_UNAVAILABLE"
@@ -53,6 +54,7 @@ var problemTypes = map[string]struct{ path, title string }{
 	codeRunwayClosed:       {"/problems/runway-closed", "Pista cerrada"},
 	codeInvalidTransition:  {"/problems/invalid-transition", "Transición no permitida"},
 	codeFlightNumberTaken:  {"/problems/flight-number-taken", "Número de vuelo repetido"},
+	codeSlotBeforeSchedule: {"/problems/slot-before-schedule", "Slot antes del horario publicado"},
 	codeRunwaysUnavailable: {"/problems/runways-unavailable", "Pistas no disponible"},
 	codeInternalError:      {"/problems/internal-error", "Error interno"},
 }
@@ -87,6 +89,8 @@ func writeError(c *gin.Context, err error) {
 		writeProblem(c, http.StatusConflict, codeInvalidTransition, err.Error(), 0)
 	case errors.Is(err, domain.ErrFlightNumberTaken):
 		writeProblem(c, http.StatusConflict, codeFlightNumberTaken, err.Error(), 0)
+	case errors.Is(err, domain.ErrSlotBeforeSchedule):
+		writeProblem(c, http.StatusBadRequest, codeSlotBeforeSchedule, err.Error(), 0)
 	default:
 		slog.ErrorContext(c.Request.Context(), "error al atender el pedido", "error", err)
 		writeProblem(c, http.StatusInternalServerError, codeInternalError, "", 0)

@@ -187,6 +187,16 @@ func (f *Flight) CanRequestSlot() error {
 	return nil
 }
 
+// CheckSlotNotBeforeSchedule rechaza un bloque que empieza antes del horario publicado
+// (23.18, RN-38): los pasajeros todavía estarían embarcando. Vale el bloque que empieza justo
+// en el horario o después.
+func (f *Flight) CheckSlotNotBeforeSchedule(s Slot) error {
+	if s.BlockStart.Before(f.ScheduledAt) {
+		return ErrSlotBeforeSchedule
+	}
+	return nil
+}
+
 // AssignSlot aplica el evento "slot asignado": el vuelo queda programado (RN-08, RN-19).
 func (f *Flight) AssignSlot(s Slot, now time.Time) error {
 	if err := f.moveTo(Scheduled, now); err != nil {

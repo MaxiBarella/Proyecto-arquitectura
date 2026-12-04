@@ -25,6 +25,7 @@ var (
 		FlightID:   "7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b",
 		FlightType: domain.Departure,
 		Slot:       domain.Slot{RunwayID: "05-23", BlockStart: block},
+		NotBefore:  block.Add(-10 * time.Minute),
 	}
 )
 
@@ -92,7 +93,8 @@ func TestAssigned(t *testing.T) {
 		t.Fatalf("got %+v, %v", slot, err)
 	}
 	// El cuerpo del pedido es el de services/pistas/openapi.yaml.
-	if got.FlightID != request.FlightID || got.FlightType != "departure" || got.RunwayID != "05-23" || !got.BlockStart.Equal(block) {
+	if got.FlightID != request.FlightID || got.FlightType != "departure" || got.RunwayID != "05-23" || !got.BlockStart.Equal(block) ||
+		!got.NotBefore.Equal(request.NotBefore) {
 		t.Errorf("cuerpo enviado: %+v", got)
 	}
 }
