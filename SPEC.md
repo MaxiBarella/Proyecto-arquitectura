@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.12, para la defensa final (4/12/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.13, para la defensa final (4/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17, 23.18 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -111,11 +111,11 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 | RN-06 | Todo vuelo necesita un slot para quedar programado. Un vuelo recién publicado no tiene slot. |
 | RN-07 | La aerolínea pide un slot exacto: una pista y un bloque. El sistema no elige por ella. |
 | RN-08 | Si el slot está libre, el vuelo se lo queda. |
-| RN-09 | Si el slot está ocupado y no corresponde aplicar la prioridad de RN-11, el pedido se rechaza y se informan **los 3 slots libres más cercanos** al pedido, antes o después, en cualquier pista y sin límite de distancia. |
+| RN-09 | Si el slot está ocupado y no corresponde aplicar la prioridad de RN-11, el pedido se rechaza y se informan **los 3 slots libres más cercanos** al pedido, en cualquier pista y sin límite de distancia, que no empiecen antes del horario publicado del vuelo (RN-38). |
 | RN-10 | Si dos pedidos por el mismo slot llegan al mismo tiempo, uno solo lo obtiene. El otro recibe la respuesta que le corresponda según RN-09 o RN-11. Nunca quedan dos vuelos con el mismo slot, y ninguna asignación se pierde. |
 | RN-27 | No se puede pedir un slot en una pista cerrada. El pedido se rechaza. |
 | RN-28 | El slot de un vuelo programado no se cambia. Para cambiarlo, la aerolínea cancela el vuelo y lo publica de nuevo. |
-| RN-38 | El bloque que pide la aerolínea no tiene que coincidir con el horario publicado: puede ser antes o después. Una vez asignado el slot, el horario que vale es el del bloque. |
+| RN-38 | El bloque que pide la aerolínea no puede empezar antes del horario publicado: vale el que empieza justo en ese horario o después, porque antes los pasajeros todavía están embarcando. Para un vuelo publicado a las 11:55, el primero es el de las 12:00. Una vez asignado el slot, el horario que vale es el del bloque. |
 
 ### Prioridad de los arribos
 
@@ -277,6 +277,7 @@ Cada criterio indica la regla que comprueba.
 | CA-44 | RN-43 | Dada la aerolínea AR, cuando publica un vuelo con el número `1550`, entonces queda `AR1550`. Cuando lo publica con `AR1550`, `LA1550` o un número con letras o de más de 4 cifras, entonces se rechaza. |
 | CA-45 | RN-44 | Dado un vuelo AR1550 publicado para un día, cuando la aerolínea publica otro AR1550 para ese mismo día, entonces se rechaza; para otro día, se acepta. Si el primero está cancelado, también se acepta el mismo día. |
 | CA-46 | RN-45 | Dado un vuelo publicado con destino `buenos aires`, entonces el tablero lo muestra como `Buenos Aires`. |
+| CA-47 | RN-38, RN-09 | Dado un vuelo publicado a las 11:55, cuando la aerolínea pide el slot de las 11:45, entonces se rechaza; el de las 12:00 se acepta. Si el de las 12:00 está ocupado, los libres que se sugieren empiezan a las 12:00 o después. |
 | CA-28 | RN-28 | Dado un vuelo programado, cuando la aerolínea pide otro slot para él, entonces el pedido se rechaza y el vuelo conserva su slot. |
 
 ### Tablero
@@ -351,3 +352,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.10 | 4/12/2026 | Incorpora la 23.12: no se repite un número de vuelo el mismo día, salvo que el anterior esté cancelado (RN-44, CA-45). |
 | 0.11 | 4/12/2026 | Incorpora la 23.15: el origen y el destino se guardan con mayúscula inicial en cada palabra (RN-45, CA-46). |
 | 0.12 | 4/12/2026 | Incorpora la 23.17: los vuelos dejan de tener ámbito (nacional o internacional), y el tablero ya no se ordena por ámbito (sección 5, RN-35). |
+| 0.13 | 4/12/2026 | Incorpora la 23.18: el slot no puede empezar antes del horario publicado, y los libres que se sugieren tampoco (RN-38, RN-09, CA-47). |
