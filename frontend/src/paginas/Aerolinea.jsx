@@ -322,7 +322,9 @@ function PedirSlot({ vuelo, alAsignar }) {
   const inicial = vuelo.scheduled_at;
   const [pista, setPista] = useState(PISTAS[0]);
   const [otraPista, setOtraPista] = useState('');
-  const [fecha, setFecha] = useState(new Date(inicial).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Cordoba' }));
+  // La fecha no se elige: es la del vuelo (23.16). Si Pistas ofrece un libre de otro día, se
+  // puede tomar igual con su botón.
+  const fechaDelVuelo = new Date(inicial).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Cordoba' });
   // Arranca en el bloque del horario publicado, que es el que se pide casi siempre.
   const [hora, setHora] = useState(() => bloqueDe(inicial)[0]);
   const [minutos, setMinutos] = useState(() => bloqueDe(inicial)[1]);
@@ -350,7 +352,7 @@ function PedirSlot({ vuelo, alAsignar }) {
       className="formulario"
       onSubmit={(e) => {
         e.preventDefault();
-        pedirSlot({ runway_id: (pista === OTRA ? otraPista : pista).trim(), block_start: aUTC(fecha, `${hora}:${minutos}`) });
+        pedirSlot({ runway_id: (pista === OTRA ? otraPista : pista).trim(), block_start: aUTC(fechaDelVuelo, `${hora}:${minutos}`) });
       }}
     >
       <div className="fila">
@@ -367,10 +369,10 @@ function PedirSlot({ vuelo, alAsignar }) {
             <input value={otraPista} onChange={(e) => setOtraPista(e.target.value)} placeholder="09-27" required size={8} autoFocus />
           </label>
         )}
-        <label className="campo">
+        <div className="campo">
           Fecha
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-        </label>
+          <span className="valor-fijo">{fecha(inicial)}</span>
+        </div>
         <CamposDeHora
           turno={turnoDe(hora)}
           hora={hora}
