@@ -1,23 +1,28 @@
 // Horarios en hora de Argentina (UTC−3, sin horario de verano), que es la del aeropuerto
-// (14.9, RN-33), siempre en formato de 24 horas. La API manda y recibe en UTC; las pantallas
-// muestran y piden en hora de Argentina, sin importar la zona ni el idioma de la computadora
-// del que mira.
+// (14.9, RN-33). La API manda y recibe en UTC; las pantallas muestran y piden en hora de
+// Argentina, sin importar la zona ni el idioma de la computadora del que mira. Se muestran
+// con la fecha completa y la hora de 12 horas con el turno entre paréntesis (23.13).
 
 const ZONA = 'America/Argentina/Cordoba';
 
-// "23/10 14:30"
-export function horaCorta(iso) {
-  return new Date(iso).toLocaleString('es-AR', {
-    timeZone: ZONA,
-    day: '2-digit',
-    month: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
+// "23/10/2026"
+export function fecha(iso) {
+  return new Date(iso).toLocaleDateString('es-AR', { timeZone: ZONA, day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-// "14:30"
+// "2:30 (PM)" para las 14:30, "12:05 (AM)" para las 00:05.
+export function hora(iso) {
+  const [h, m] = soloHora(iso).split(':');
+  const numero = Number(h);
+  return `${numero % 12 || 12}:${m} (${turnoDe(h)})`;
+}
+
+// "23/10/2026 2:30 (PM)", para cuando la fecha y la hora van juntas.
+export function fechaYHora(iso) {
+  return `${fecha(iso)} ${hora(iso)}`;
+}
+
+// "14:30", en 24 horas: para cálculos, no para mostrar.
 export function soloHora(iso) {
   return new Date(iso).toLocaleTimeString('es-AR', { timeZone: ZONA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
