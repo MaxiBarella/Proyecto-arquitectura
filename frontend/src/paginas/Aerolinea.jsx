@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDesde, primerBloque, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
+import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDesde, formatoHora, primerBloque, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -325,6 +325,21 @@ function PedirSlot({ vuelo, alAsignar }) {
   // La fecha no se elige: es la del primer bloque con esa hora desde el horario del vuelo, y
   // se muestra (23.16, 23.18).
   const bloque = bloqueDesde(inicial, `${hora}:${minutos}`);
+  // Si la hora elegida es antes del horario del vuelo, se corrige sola al primer slot y se avisa.
+  const [ajuste, setAjuste] = useState(null);
+  function elegir(nuevaHora, nuevosMinutos) {
+    if (bloqueDesde(inicial, `${nuevaHora}:${nuevosMinutos}`) === null) {
+      const [h, m] = primerBloque(inicial);
+      const primero = bloqueDesde(inicial, `${h}:${m}`);
+      setAjuste(`${formatoHora(nuevaHora, nuevosMinutos)} es antes del horario del vuelo: se ajustó al primer slot, ${fechaYHora(primero)}.`);
+      setHora(h);
+      setMinutos(m);
+      return;
+    }
+    setAjuste(null);
+    setHora(nuevaHora);
+    setMinutos(nuevosMinutos);
+  }
 
   async function pedirSlot(slot) {
     setError(null);
@@ -374,13 +389,11 @@ function PedirSlot({ vuelo, alAsignar }) {
           hora={hora}
           minutos={minutos}
           posibles={CUARTOS}
-          alCambiar={(cambios) => {
-            if (cambios.hora !== undefined) setHora(cambios.hora);
-            if (cambios.minutos !== undefined) setMinutos(cambios.minutos);
-          }}
+          alCambiar={(cambios) => elegir(cambios.hora ?? hora, cambios.minutos ?? minutos)}
         />
         <button type="submit" className="boton" disabled={enviando}>{enviando ? 'Pidiendo…' : 'Pedir'}</button>
       </div>
+      {ajuste && <p className="ayuda ayuda-error">{ajuste}</p>}
       <Aviso error={error} />
       {libres.length > 0 && (
         <div className="fila">

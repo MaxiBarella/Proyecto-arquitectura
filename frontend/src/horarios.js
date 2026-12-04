@@ -17,6 +17,11 @@ export function hora(iso) {
   return `${numero % 12 || 12}:${m} (${turnoDe(h)})`;
 }
 
+// "11:45 (PM)" para "23" y "45", las listas del formulario.
+export function formatoHora(hh, mm) {
+  return `${Number(hh) % 12 || 12}:${mm} (${turnoDe(hh)})`;
+}
+
 // "23/10/2026 2:30 (PM)", para cuando la fecha y la hora van juntas.
 export function fechaYHora(iso) {
   return `${fecha(iso)} ${hora(iso)}`;
@@ -55,13 +60,18 @@ export function primerBloque(horarioDelVuelo, ahora = Date.now()) {
 
 // El bloque que empieza a la hora "HH:MM" de Argentina, el primero desde el horario del vuelo
 // (23.16, 23.18). La fecha sale sola: para un vuelo de las 23:30, la 01:00 es del día siguiente.
-// Devuelve el instante en UTC.
+// Devuelve el instante en UTC, o null si la hora es de hasta 12 horas antes del horario: para
+// un vuelo de las 23:55, las 23:45 son "antes", no las del día siguiente.
 export function bloqueDesde(horarioDelVuelo, horaYMinutos, ahora = Date.now()) {
   const desde = desdeCuando(horarioDelVuelo, ahora);
   const dia = new Date(desde).toLocaleDateString('en-CA', { timeZone: ZONA });
   const mismoDia = aUTC(dia, horaYMinutos);
-  if (new Date(mismoDia).getTime() >= desde) {
+  const diferencia = desde - new Date(mismoDia).getTime();
+  if (diferencia <= 0) {
     return mismoDia;
+  }
+  if (diferencia <= 12 * 60 * 60 * 1000) {
+    return null;
   }
   const siguiente = new Date(new Date(`${dia}T12:00:00-03:00`).getTime() + 24 * 60 * 60 * 1000)
     .toLocaleDateString('en-CA', { timeZone: ZONA });
