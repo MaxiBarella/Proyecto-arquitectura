@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.4.0
+  version: 0.4.1
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -426,11 +426,14 @@ components:
           $ref: '#/components/schemas/FlightScope'
         origin:
           type: string
-          description: Ciudad de origen.
+          description: |
+            Ciudad de origen. Vuelos la guarda con la primera letra de cada palabra en
+            mayúscula, salvo conectores como "de" o "del", y sin espacios de más (23.15):
+            `buenos aires` queda `Buenos Aires`.
           example: Córdoba
         destination:
           type: string
-          description: Ciudad de destino.
+          description: Ciudad de destino. Se guarda igual que el origen (23.15).
           example: Buenos Aires
         scheduled_at:
           type: string

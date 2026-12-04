@@ -325,3 +325,30 @@ func TestEffectiveTime(t *testing.T) {
 		t.Errorf("con slot vale el horario del bloque, got %v", f.EffectiveTime())
 	}
 }
+
+// 23.15: el nombre de la ciudad se guarda con la primera letra de cada palabra en mayúscula,
+// salvo los conectores.
+func TestCityName(t *testing.T) {
+	casos := map[string]string{
+		"buenos aires":            "Buenos Aires",
+		"  BUENOS   aires ":       "Buenos Aires",
+		"rio de janeiro":          "Rio de Janeiro",
+		"SAN CARLOS DE BARILOCHE": "San Carlos de Bariloche",
+		"santiago de chile":       "Santiago de Chile",
+		"são paulo":               "São Paulo",
+		"ñuñoa":                   "Ñuñoa",
+		"de la plata":             "De la Plata",
+		"córdoba":                 "Córdoba",
+	}
+	for entrada, esperado := range casos {
+		if got := CityName(entrada); got != esperado {
+			t.Errorf("CityName(%q) = %q, se esperaba %q", entrada, got, esperado)
+		}
+	}
+	d := departureData()
+	d.Destination = "buenos aires"
+	f, err := NewFlight("id-1", "AR", d, now)
+	if err != nil || f.Destination != "Buenos Aires" {
+		t.Errorf("el destino tenía que guardarse como Buenos Aires: %+v %v", f, err)
+	}
+}
