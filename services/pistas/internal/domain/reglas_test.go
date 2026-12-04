@@ -175,3 +175,33 @@ func TestDestinoDelDesvio(t *testing.T) {
 		t.Errorf("sin ninguno disponible: %s, se esperaba el primero de la lista", got)
 	}
 }
+
+// 23.7: el nombre de una pista sigue el formato real de los dos rumbos.
+func TestValidarNombreDePista(t *testing.T) {
+	validos := []string{"05-23", "18-36", "09-27", "01-19", "18L-36R", "05R-23L", "13C-31C"}
+	for _, id := range validos {
+		if err := ValidarNombreDePista(id); err != nil {
+			t.Errorf("%s: tenía que ser válido, vino %v", id, err)
+		}
+	}
+	invalidos := map[string]string{
+		"PRUEBA99": "letras",
+		"09-12":    "rumbos que no difieren en 18",
+		"23-05":    "el mayor primero",
+		"00-18":    "rumbo 00",
+		"19-37":    "rumbo mayor a 36",
+		"5-23":     "un solo dígito",
+		"05/23":    "con barra",
+		"05L-23L":  "letras que no se corresponden",
+		"05L-23":   "letra en un solo extremo",
+		"05l-23r":  "minúsculas",
+		"05-23 ":   "espacio al final",
+		"":         "vacío",
+	}
+	for id, motivo := range invalidos {
+		var e ErrDatosInvalidos
+		if err := ValidarNombreDePista(id); !errors.As(err, &e) {
+			t.Errorf("%q (%s): se esperaba ErrDatosInvalidos, vino %v", id, motivo, err)
+		}
+	}
+}

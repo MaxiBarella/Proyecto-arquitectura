@@ -120,14 +120,31 @@ func DestinoDelDesvio(alternativos []Alternativo) string {
 	return ""
 }
 
-// nombreDePista es el formato del nombre de una pista: letras, números y guiones, sin barra,
-// hasta 10 caracteres, como "05-23" (4.11).
-var nombreDePista = regexp.MustCompile(`^[A-Za-z0-9-]{1,10}$`)
+// nombreDePista es el formato real del nombre de una pista: los dos rumbos de 01 a 36 separados
+// por un guion, cada uno con L, C o R si hay pistas paralelas, como "05-23" o "18L-36R" (4.11, 23.7).
+var nombreDePista = regexp.MustCompile(`^([0-9]{2})([LCR]?)-([0-9]{2})([LCR]?)$`)
 
-// ValidarNombreDePista revisa el nombre de una pista nueva (F-09, 23.5).
+// ladoOpuesto es la letra del otro extremo: la izquierda de un lado es la derecha del otro.
+var ladoOpuesto = map[string]string{"": "", "L": "R", "C": "C", "R": "L"}
+
+// ValidarNombreDePista revisa el nombre de una pista nueva (F-09, 23.7): los dos rumbos van de 01
+// a 36, difieren en 18 y el menor va primero, así la misma pista no se carga dos veces como
+// "05-23" y "23-05". Las letras de los extremos se corresponden: L con R y C con C.
 func ValidarNombreDePista(id string) error {
-	if !nombreDePista.MatchString(id) {
-		return ErrDatosInvalidos{Motivo: "el nombre de la pista lleva letras, números y guiones, sin barra, hasta 10 caracteres"}
+	invalido := ErrDatosInvalidos{Motivo: "el nombre de la pista son los dos rumbos de 01 a 36, el menor primero, " +
+		"que difieren en 18, separados por un guion y con L, C o R opcional, como 05-23 o 18L-36R"}
+	partes := nombreDePista.FindStringSubmatch(id)
+	if partes == nil {
+		return invalido
+	}
+	menor, mayor := rumbo(partes[1]), rumbo(partes[3])
+	if menor < 1 || menor > 18 || mayor != menor+18 || ladoOpuesto[partes[2]] != partes[4] {
+		return invalido
 	}
 	return nil
+}
+
+// rumbo pasa a número los dos dígitos de un extremo, que el formato ya garantiza.
+func rumbo(s string) int {
+	return int(s[0]-'0')*10 + int(s[1]-'0')
 }
