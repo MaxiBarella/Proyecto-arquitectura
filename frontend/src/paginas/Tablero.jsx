@@ -4,7 +4,7 @@ import { pedir } from '../api.js';
 import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
-import { AMBITOS, TIPOS, fecha, hora } from '../horarios.js';
+import { TIPOS, fecha, hora } from '../horarios.js';
 
 // Tablero público de arribos y despegues (F-13, F-14). Lee GET /api/vuelos/board, que pasa
 // por el gateway sin token (15.7). Los filtros quedan en la dirección, así se puede
@@ -144,7 +144,6 @@ export default function Tablero() {
           <select value={parametros.get('sort') || 'scheduled_at'} onChange={(e) => cambiar('sort', e.target.value)}>
             <option value="scheduled_at">Horario</option>
             <option value="airline">Aerolínea</option>
-            <option value="scope">Ámbito</option>
           </select>
         </label>
         {!parametros.get('date') && (
@@ -169,7 +168,6 @@ export default function Tablero() {
                 <th>Tipo</th>
                 <th>Origen</th>
                 <th>Destino</th>
-                <th>Ámbito</th>
                 <th>Pista</th>
                 <th>Estado</th>
               </tr>
@@ -185,7 +183,6 @@ export default function Tablero() {
                   <td><TipoVuelo tipo={v.type} /></td>
                   <td>{v.origin}</td>
                   <td>{v.destination}</td>
-                  <td>{AMBITOS[v.scope] || v.scope}</td>
                   <td>{v.slot?.runway_id || '—'}</td>
                   <td className="sin-corte">
                     <EstadoVuelo estado={v.status} />

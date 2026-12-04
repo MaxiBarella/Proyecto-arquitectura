@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, bloqueMasCercano, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
+import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, bloqueMasCercano, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -161,7 +161,7 @@ export default function Aerolinea() {
 // Publicar un vuelo (F-02). El vuelo queda pendiente de slot (RN-06).
 function Publicar({ aerolinea, alPublicar }) {
   const vacio = {
-    numero: '', tipo: 'departure', ambito: 'domestic', ciudad: '', fecha: hoy(),
+    numero: '', tipo: 'departure', ciudad: '', fecha: hoy(),
     turno: 'AM', hora: '', minutos: '00',
   };
   const [datos, setDatos] = useState(vacio);
@@ -181,7 +181,6 @@ function Publicar({ aerolinea, alPublicar }) {
         cuerpo: {
           flight_number: datos.numero,
           type: datos.tipo,
-          scope: datos.ambito,
           origin: despegue ? CORDOBA : datos.ciudad.trim(),
           destination: despegue ? datos.ciudad.trim() : CORDOBA,
           scheduled_at: aUTC(datos.fecha, `${datos.hora}:${datos.minutos}`),
@@ -222,12 +221,6 @@ function Publicar({ aerolinea, alPublicar }) {
           Tipo
           <select value={datos.tipo} onChange={cambiar('tipo')}>
             {Object.entries(TIPOS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-          </select>
-        </label>
-        <label className="campo">
-          Ámbito
-          <select value={datos.ambito} onChange={cambiar('ambito')}>
-            {Object.entries(AMBITOS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}
           </select>
         </label>
         <label className="campo">
