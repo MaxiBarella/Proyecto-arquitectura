@@ -647,9 +647,15 @@ details > summary {
   border-left-color: var(--info);
 }
 
+/* El nombre del error en castellano (23.10), como una etiqueta chica al lado del mensaje. */
 .aviso-codigo {
   margin-left: 8px;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8em;
   opacity: 0.8;
+  white-space: nowrap;
 }
 
 /* Estado de un vuelo */
