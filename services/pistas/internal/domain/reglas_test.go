@@ -205,3 +205,34 @@ func TestValidarNombreDePista(t *testing.T) {
 		}
 	}
 }
+
+// 23.9: nunca quedan todos los alternativos no disponibles; el respaldo es el más cercano.
+func TestRespaldoAlDeshabilitar(t *testing.T) {
+	lista := func(disponibles ...bool) []Alternativo {
+		icaos := []string{"SAOU", "SAAR", "SAME"}
+		res := make([]Alternativo, len(disponibles))
+		for i, d := range disponibles {
+			res[i] = Alternativo{ICAO: icaos[i], Disponible: d}
+		}
+		return res
+	}
+	casos := []struct {
+		nombre   string
+		lista    []Alternativo
+		icao     string
+		respaldo string
+		err      error
+	}{
+		{"queda otro disponible", lista(true, true, false), "SAAR", "", nil},
+		{"el último no es San Luis: vuelve San Luis", lista(false, true, false), "SAAR", "SAOU", nil},
+		{"el último es San Luis: no se puede", lista(true, false, false), "SAOU", "", ErrUltimoAlternativo},
+		{"San Luis con otro disponible: se puede", lista(true, true, false), "SAOU", "", nil},
+		{"no está en la lista", lista(true, true, true), "SACO", "", ErrAlternativoInexistente},
+	}
+	for _, c := range casos {
+		respaldo, err := RespaldoAlDeshabilitar(c.lista, c.icao)
+		if respaldo != c.respaldo || !errors.Is(err, c.err) {
+			t.Errorf("%s: vino (%q, %v), se esperaba (%q, %v)", c.nombre, respaldo, err, c.respaldo, c.err)
+		}
+	}
+}

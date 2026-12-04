@@ -17,6 +17,9 @@ var (
 	ErrCerradaPorClima = errors.New("el clima no permite reabrir la pista a mano")
 	// ErrAlternativoInexistente: el código no está en la lista de alternativos (RN-25, 23.5).
 	ErrAlternativoInexistente = errors.New("el aeropuerto no está en la lista de alternativos")
+	// ErrUltimoAlternativo: el operador quiere marcar como no disponible al más cercano de la
+	// lista cuando es el único disponible (RN-26, 23.9).
+	ErrUltimoAlternativo = errors.New("es el último alternativo disponible")
 )
 
 // ErrDatosInvalidos indica un pedido mal formado.

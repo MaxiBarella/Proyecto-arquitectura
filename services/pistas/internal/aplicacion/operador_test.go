@@ -209,6 +209,30 @@ func TestAlternativoNoDisponibleSeSaltea(t *testing.T) {
 	}
 }
 
+// 23.9: si el operador marca el último disponible, San Luis vuelve a quedar disponible, y San
+// Luis no se puede marcar cuando es el único.
+func TestNuncaQuedanTodosLosAlternativosNoDisponibles(t *testing.T) {
+	repo, p := pistasConVuelos(t)
+	ctx := context.Background()
+
+	if _, err := p.CambiarDisponibilidad(ctx, "SAOU", false); err != nil {
+		t.Fatal(err)
+	}
+	alt, err := p.CambiarDisponibilidad(ctx, "SAAR", false)
+	if err != nil || alt.Disponible {
+		t.Fatalf("SAAR tenía que quedar no disponible: %+v %v", alt, err)
+	}
+	if !repo.alternativos[0].Disponible || repo.alternativos[1].Disponible {
+		t.Fatalf("tenía que volver San Luis y quedar Rosario no disponible: %+v", repo.alternativos)
+	}
+	if _, err := p.CambiarDisponibilidad(ctx, "SAOU", false); !errors.Is(err, domain.ErrUltimoAlternativo) {
+		t.Errorf("San Luis era el único: se esperaba ErrUltimoAlternativo, vino %v", err)
+	}
+	if !repo.alternativos[0].Disponible {
+		t.Errorf("San Luis tenía que seguir disponible: %+v", repo.alternativos)
+	}
+}
+
 // F-21: la lista de pistas trae el estado del clima, con el aviso de "sin datos".
 func TestListarPistasTraeElClima(t *testing.T) {
 	_, p := pistasConVuelos(t)

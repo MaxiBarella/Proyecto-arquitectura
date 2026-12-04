@@ -46,6 +46,10 @@ type Transaccion interface {
 	SlotsDePista(ctx context.Context, pistaID string) ([]domain.Slot, error)
 	// CrearPista guarda una pista nueva. Devuelve domain.ErrPistaYaExiste si el nombre está tomado.
 	CrearPista(ctx context.Context, p domain.Pista) error
+	// AlternativosConBloqueo devuelve los alternativos ordenados por distancia (RN-25) y los
+	// bloquea hasta el final de la transacción, así dos operadores no dejan todos no disponibles
+	// a la vez (23.9).
+	AlternativosConBloqueo(ctx context.Context) ([]domain.Alternativo, error)
 	// GuardarAlternativo cambia si un alternativo está disponible y lo devuelve. Devuelve
 	// domain.ErrAlternativoInexistente si el código no está en la lista.
 	GuardarAlternativo(ctx context.Context, icao string, disponible bool) (domain.Alternativo, error)

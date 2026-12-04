@@ -120,6 +120,32 @@ func DestinoDelDesvio(alternativos []Alternativo) string {
 	return ""
 }
 
+// RespaldoAlDeshabilitar decide qué pasa cuando el operador marca icao como no disponible, para
+// que nunca queden todos no disponibles (RN-26, 23.9). Si queda otro disponible, no pasa nada más y
+// devuelve "". Si no queda ninguno, devuelve el más cercano de la lista, que se vuelve a habilitar.
+// Si el que se quiere marcar es justamente el más cercano, no se puede: ErrUltimoAlternativo.
+// La lista viene ordenada por distancia (RN-25).
+func RespaldoAlDeshabilitar(alternativos []Alternativo, icao string) (string, error) {
+	existe, quedaOtro := false, false
+	for _, a := range alternativos {
+		if a.ICAO == icao {
+			existe = true
+		} else if a.Disponible {
+			quedaOtro = true
+		}
+	}
+	switch {
+	case !existe:
+		return "", ErrAlternativoInexistente
+	case quedaOtro:
+		return "", nil
+	case alternativos[0].ICAO == icao:
+		return "", ErrUltimoAlternativo
+	default:
+		return alternativos[0].ICAO, nil
+	}
+}
+
 // nombreDePista es el formato real del nombre de una pista: los dos rumbos de 01 a 36 separados
 // por un guion, cada uno con L, C o R si hay pistas paralelas, como "05-23" o "18L-36R" (4.11, 23.7).
 var nombreDePista = regexp.MustCompile(`^([0-9]{2})([LCR]?)-([0-9]{2})([LCR]?)$`)

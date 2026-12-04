@@ -91,6 +91,7 @@ func TestErroresSegunElContrato(t *testing.T) {
 		{domain.ErrPistaInexistente, 404, "RUNWAY_NOT_FOUND"},
 		{domain.ErrPistaCerrada, 409, "RUNWAY_CLOSED"},
 		{domain.ErrVueloConSlot, 409, "FLIGHT_ALREADY_HAS_SLOT"},
+		{domain.ErrUltimoAlternativo, 409, "LAST_ALTERNATE_AVAILABLE"},
 		{domain.ErrSlotOcupado{}, 409, "SLOT_TAKEN"},
 		// Una falla pasajera es 503: Vuelos la reintenta (4.5).
 		{errors.New("la base no responde"), 503, "UNAVAILABLE"},

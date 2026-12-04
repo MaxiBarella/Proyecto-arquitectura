@@ -132,6 +132,10 @@ func (t *txEnMemoria) CrearPista(_ context.Context, p domain.Pista) error {
 	return nil
 }
 
+func (t *txEnMemoria) AlternativosConBloqueo(context.Context) ([]domain.Alternativo, error) {
+	return t.repo.alternativos, nil
+}
+
 // GuardarAlternativo cambia la lista del repositorio directo: alcanza para los tests, que no
 // deshacen estos cambios.
 func (t *txEnMemoria) GuardarAlternativo(_ context.Context, icao string, disponible bool) (domain.Alternativo, error) {

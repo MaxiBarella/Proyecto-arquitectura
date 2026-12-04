@@ -343,6 +343,25 @@ func TestOperadorContraMySQL(t *testing.T) {
 	if _, err := pistas.CambiarDisponibilidad(ctx, "SACO", false); !errors.Is(err, domain.ErrAlternativoInexistente) {
 		t.Fatalf("SACO: se esperaba ErrAlternativoInexistente, vino %v", err)
 	}
+	// 23.9: al marcar todos, el último hace volver a San Luis; San Luis solo no se puede marcar.
+	for _, icao := range []string{"SAAR", "SAME", "SABE", "SAEZ"} {
+		if _, err := pistas.CambiarDisponibilidad(ctx, icao, false); err != nil {
+			t.Fatalf("disable %s: %v", icao, err)
+		}
+	}
+	if _, err := pistas.CambiarDisponibilidad(ctx, "SAOU", false); !errors.Is(err, domain.ErrUltimoAlternativo) {
+		t.Fatalf("San Luis solo: se esperaba ErrUltimoAlternativo, vino %v", err)
+	}
+	if lista, _ := repo.Alternativos(ctx); !lista[0].Disponible || lista[4].Disponible {
+		t.Fatalf("tenía que quedar solo San Luis disponible: %+v", lista)
+	}
+	// Se deja como estaba: San Luis no disponible y Rosario disponible.
+	if _, err := pistas.CambiarDisponibilidad(ctx, "SAAR", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pistas.CambiarDisponibilidad(ctx, "SAOU", false); err != nil {
+		t.Fatal(err)
+	}
 
 	if _, err := pistas.Asignar(ctx, domain.PedidoDeSlot{
 		VueloID: "A01", TipoOperacion: domain.Arribo, PistaID: "09-27", InicioBloque: manana,
@@ -394,5 +413,45 @@ func TestOperadorContraMySQL(t *testing.T) {
 		if p.ID == "01-19" && (p.Abierta || p.CerradaPor != domain.CerradaPorClima) {
 			t.Errorf("en la base quedó %+v, se esperaba cerrada por el clima", p)
 		}
+	}
+}
+
+// 23.9: dos operadores marcan a la vez los dos últimos disponibles. Sin el bloqueo de la lista,
+// cada uno ve al otro disponible y quedan todos no disponibles; con el bloqueo, el segundo ve que
+// es el último y vuelve San Luis.
+func TestUltimosAlternativosSimultaneos(t *testing.T) {
+	repo := levantarBase(t)
+	pistas := aplicacion.NuevoPistas(repo)
+	ctx := context.Background()
+
+	for _, icao := range []string{"SAOU", "SAME", "SABE"} {
+		if _, err := pistas.CambiarDisponibilidad(ctx, icao, false); err != nil {
+			t.Fatalf("disable %s: %v", icao, err)
+		}
+	}
+	var wg sync.WaitGroup
+	for _, icao := range []string{"SAAR", "SAEZ"} {
+		wg.Add(1)
+		go func(icao string) {
+			defer wg.Done()
+			if _, err := pistas.CambiarDisponibilidad(ctx, icao, false); err != nil {
+				t.Errorf("disable %s: %v", icao, err)
+			}
+		}(icao)
+	}
+	wg.Wait()
+
+	lista, err := repo.Alternativos(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	disponibles := 0
+	for _, a := range lista {
+		if a.Disponible {
+			disponibles++
+		}
+	}
+	if disponibles != 1 || !lista[0].Disponible {
+		t.Fatalf("tenía que quedar solo San Luis disponible: %+v", lista)
 	}
 }

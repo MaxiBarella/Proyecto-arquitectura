@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Pistas API
-  version: 0.5.0
+  version: 0.6.0
   summary: Asignación de slots de pista y administración de las pistas.
   description: |
     API del servicio Pistas. Tiene dos partes:
@@ -307,6 +307,11 @@ paths:
         Los arribos que se desvíen de ahí en adelante lo saltean (RN-26, CA-22). No cambia
         el destino de los que ya se desviaron. Si ya estaba no disponible, responde `200`
         sin cambiar nada.
+
+        Nunca quedan todos no disponibles (23.9, CA-43). Si es el último disponible, queda no
+        disponible y San Luis (`SAOU`), el más cercano, vuelve a quedar disponible: la respuesta
+        trae el alternativo pedido y `GET /alternate-airports` muestra a San Luis. Si el último
+        disponible es San Luis, responde `409` con `LAST_ALTERNATE_AVAILABLE`.
       parameters:
         - $ref: '#/components/parameters/Icao'
         - $ref: '#/components/parameters/XUserId'
@@ -328,6 +333,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/AlternateNotFound'
+        '409':
+          $ref: '#/components/responses/LastAlternateAvailable'
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
@@ -554,6 +561,7 @@ components:
             - RUNWAY_ALREADY_EXISTS
             - RUNWAY_CLOSED_BY_WEATHER
             - ALTERNATE_NOT_FOUND
+            - LAST_ALTERNATE_AVAILABLE
             - SLOT_TAKEN
             - RUNWAY_CLOSED
             - FLIGHT_ALREADY_HAS_SLOT
@@ -675,6 +683,22 @@ components:
             detail: SACO no está en la lista de alternativos.
             instance: /alternate-airports/SACO/disable
             code: ALTERNATE_NOT_FOUND
+
+    LastAlternateAvailable:
+      description: |
+        San Luis es el único alternativo disponible: no se puede marcar como no disponible,
+        porque tiene que quedar al menos uno para los desvíos (23.9).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: /problems/last-alternate-available
+            title: Tiene que quedar un alternativo disponible
+            status: 409
+            detail: 'Es el último aeropuerto alternativo disponible: no se puede marcar como no disponible.'
+            instance: /alternate-airports/SAOU/disable
+            code: LAST_ALTERNATE_AVAILABLE
 
     Rejected:
       description: El pedido se rechaza. Vuelos no lo reintenta.
