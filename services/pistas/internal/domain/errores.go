@@ -34,7 +34,7 @@ func (e ErrDatosInvalidos) Error() string {
 // ErrSlotOcupado indica que el slot pedido tiene otro vuelo y no corresponde la prioridad del arribo.
 // Trae los slots libres más cercanos dentro de la ventana del vuelo (RN-09) y, solo si ahí no
 // queda ninguno, los primeros libres después de la ventana, que no se pueden pedir sin publicar
-// el vuelo de nuevo (23.23).
+// el vuelo de nuevo (23.24).
 type ErrSlotOcupado struct {
 	Libres      []SlotLibre
 	Posteriores []SlotLibre

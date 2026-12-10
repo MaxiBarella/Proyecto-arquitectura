@@ -111,7 +111,7 @@ func TestRejectionsAreNotRetried(t *testing.T) {
 			var taken *commands.SlotTakenError
 			return errors.As(err, &taken) && len(taken.Nearest) == 1 && taken.Nearest[0].RunwayID == "18-36"
 		}},
-		{"ventana llena (23.23)", problemResponse("SLOT_TAKEN", map[string]any{"later_free_slots": nearest}), func(err error) bool {
+		{"ventana llena (23.24)", problemResponse("SLOT_TAKEN", map[string]any{"later_free_slots": nearest}), func(err error) bool {
 			var taken *commands.SlotTakenError
 			return errors.As(err, &taken) && len(taken.Nearest) == 0 && len(taken.Later) == 1 && taken.Later[0].RunwayID == "18-36"
 		}},

@@ -194,7 +194,7 @@ paths:
         rango en hora de Argentina. A Pistas se le pasa la ventana como `not_before` y
         `not_after`, así los libres que sugiere caen adentro. Si en la ventana no queda
         ninguno, la respuesta trae en `later_free_slots` los 3 primeros de después, que no se
-        pueden pedir: sirven para cancelar el vuelo y publicarlo con ese horario (23.23).
+        pueden pedir: sirven para cancelar el vuelo y publicarlo con ese horario (23.24).
         Con el slot asignado, el
         horario que vale es el del bloque.
 
@@ -223,7 +223,10 @@ paths:
           description: |
             Pistas asignó el slot. El vuelo pasa a `scheduled` cuando llega el evento.
             Si es un arribo que se quedó con el slot de un despegue (RN-11), la
-            respuesta es la misma.
+            respuesta es la misma. **El `slot.runway_id` puede ser distinto del pedido:**
+            si un arribo pide el slot de un despegue y otra pista abierta está libre en
+            ese mismo bloque, Pistas lo asigna en esa otra pista y el despegue conserva
+            el suyo (23.23). El bloque es siempre el pedido.
           content:
             application/json:
               schema:
@@ -606,7 +609,7 @@ components:
             $ref: '#/components/schemas/Slot'
         later_free_slots:
           type: array
-          description: Solo en `SLOT_TAKEN` y solo si en la ventana del vuelo no queda ningún libre. Los 3 primeros slots libres después de la ventana, del más temprano al más tardío (23.23). No se pueden pedir para este vuelo (responden `SLOT_OUT_OF_WINDOW`); sirven para cancelarlo y publicarlo de nuevo con ese horario (RN-28).
+          description: Solo en `SLOT_TAKEN` y solo si en la ventana del vuelo no queda ningún libre. Los 3 primeros slots libres después de la ventana, del más temprano al más tardío (23.24). No se pueden pedir para este vuelo (responden `SLOT_OUT_OF_WINDOW`); sirven para cancelarlo y publicarlo de nuevo con ese horario (RN-28).
           maxItems: 3
           items:
             $ref: '#/components/schemas/Slot'
@@ -731,7 +734,7 @@ components:
                   - runway_id: '05-23'
                     block_start: '2026-10-23T14:45:00Z'
             window_full:
-              summary: Slot ocupado y ventana llena (23.23)
+              summary: Slot ocupado y ventana llena (23.24)
               value:
                 type: /problems/slot-taken
                 title: Slot ocupado

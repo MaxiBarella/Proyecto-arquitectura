@@ -124,7 +124,7 @@ func TestSlotOcupadoTraeLosLibres(t *testing.T) {
 	}
 }
 
-// 23.23: los libres de después de la ventana van aparte, en later_free_slots.
+// 23.24: los libres de después de la ventana van aparte, en later_free_slots.
 func TestSlotOcupadoTraeLosLibresDeDespues(t *testing.T) {
 	despues := domain.SlotLibre{PistaID: "05-23", InicioBloque: time.Date(2026, 10, 23, 15, 15, 0, 0, time.UTC)}
 	_, cuerpo := pedir(t, &casosDePrueba{err: domain.ErrSlotOcupado{Posteriores: []domain.SlotLibre{despues}}}, cuerpoValido, nil)

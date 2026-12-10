@@ -163,7 +163,7 @@ func compararLibres(t *testing.T, got, esperado []SlotLibre) {
 }
 
 // Pendiente 3 y 23.21: pierde el slot solo el próximo bloque; el que ya empezó lo conserva.
-// 23.23: el primer bloque que empieza estrictamente después del final de la ventana.
+// 23.24: el primer bloque que empieza estrictamente después del final de la ventana.
 func TestPrimerBloqueDespuesDe(t *testing.T) {
 	casos := map[string]string{
 		"2026-10-23T10:00:00Z": "2026-10-23T10:15:00Z", // ventana de un vuelo de las 6:00 (hora de Argentina)

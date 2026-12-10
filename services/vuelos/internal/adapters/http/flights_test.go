@@ -404,7 +404,7 @@ func TestRequestSlotErrors(t *testing.T) {
 	}
 }
 
-// 23.23: sin libres en la ventana, Vuelos reenvía los de después en later_free_slots y lo dice en
+// 23.24: sin libres en la ventana, Vuelos reenvía los de después en later_free_slots y lo dice en
 // el detail.
 func TestRequestSlotWithFullWindowReturnsLaterSlots(t *testing.T) {
 	later := []domain.Slot{{RunwayID: "05-23", BlockStart: time.Date(2026, 10, 23, 15, 15, 0, 0, time.UTC)}}

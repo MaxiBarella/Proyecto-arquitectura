@@ -91,7 +91,7 @@ type problema struct {
 	Detail           string     `json:"detail,omitempty"`
 	Code             string     `json:"code"`
 	NearestFreeSlots []slotJSON `json:"nearest_free_slots,omitempty"`
-	// LaterFreeSlots va solo en SLOT_TAKEN y solo si no hay libres en la ventana (23.23).
+	// LaterFreeSlots va solo en SLOT_TAKEN y solo si no hay libres en la ventana (23.24).
 	LaterFreeSlots []slotJSON `json:"later_free_slots,omitempty"`
 }
 

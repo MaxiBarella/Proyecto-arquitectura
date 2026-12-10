@@ -103,7 +103,7 @@ func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n in
 	return libres
 }
 
-// PrimerBloqueDespuesDe es el primer bloque que empieza estrictamente después de t (23.23): para
+// PrimerBloqueDespuesDe es el primer bloque que empieza estrictamente después de t (23.24): para
 // una ventana que termina a las 7:00, el de las 7:15; para una que termina a las 12:55, el de las
 // 13:00.
 func PrimerBloqueDespuesDe(t time.Time) time.Time {

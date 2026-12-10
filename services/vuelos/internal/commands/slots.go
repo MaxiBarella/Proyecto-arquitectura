@@ -19,7 +19,7 @@ var (
 
 // SlotTakenError es el rechazo por slot ocupado, con los libres más cercanos dentro de la ventana
 // del vuelo (RN-09). Si ahí no queda ninguno, Later trae los primeros de después, que no se pueden
-// pedir sin publicar el vuelo de nuevo (23.23).
+// pedir sin publicar el vuelo de nuevo (23.24).
 type SlotTakenError struct {
 	Nearest []domain.Slot
 	Later   []domain.Slot
