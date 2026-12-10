@@ -75,6 +75,13 @@ func (a *Pistas) asignarEn(ctx context.Context, tx ports.Transaccion, p domain.P
 		if actual.MismoLugar(p.PistaID, p.InicioBloque) {
 			return domain.Resultado{Slot: *actual, YaAsignado: true}, nil
 		}
+		repetido, err := a.repetidoEnOtraPista(ctx, tx, p, *actual)
+		if err != nil {
+			return domain.Resultado{}, err
+		}
+		if repetido {
+			return domain.Resultado{Slot: *actual, YaAsignado: true}, nil
+		}
 		return domain.Resultado{}, domain.ErrVueloConSlot
 	}
 
@@ -97,6 +104,22 @@ func (a *Pistas) asignarEn(ctx context.Context, tx ports.Transaccion, p domain.P
 		return domain.Resultado{}, domain.ErrSlotOcupado{Libres: libres}
 
 	case domain.Ceder:
+		// Si otra pista abierta está libre en el mismo bloque, el arribo va ahí y el despegue
+		// conserva su slot: nadie se demora sin necesidad (23.23). Solo si no hay ninguna, el
+		// arribo se queda con el slot del despegue (RN-11).
+		otra, err := a.otraPistaLibre(ctx, tx, p)
+		if err != nil {
+			return domain.Resultado{}, err
+		}
+		if otra != "" {
+			enOtra := p
+			enOtra.PistaID = otra
+			nuevo, err := a.ocupar(ctx, tx, enOtra)
+			if err != nil {
+				return domain.Resultado{}, err
+			}
+			return domain.Resultado{Slot: nuevo}, nil
+		}
 		if err := tx.Liberar(ctx, ocupante.ID); err != nil {
 			return domain.Resultado{}, err
 		}
@@ -122,6 +145,43 @@ func (a *Pistas) asignarEn(ctx context.Context, tx ports.Transaccion, p domain.P
 		}
 		return domain.Resultado{Slot: nuevo}, nil
 	}
+}
+
+// repetidoEnOtraPista dice si un arribo que ya tiene slot en el mismo bloque, en otra pista, está
+// repitiendo un pedido que la primera vez se mandó a esa otra pista porque el slot pedido lo tenía
+// un despegue (23.23). Así repetir el pedido sigue siendo seguro (CA-06).
+func (a *Pistas) repetidoEnOtraPista(ctx context.Context, tx ports.Transaccion, p domain.PedidoDeSlot, actual domain.Slot) (bool, error) {
+	if p.TipoOperacion != domain.Arribo || !actual.InicioBloque.Equal(p.InicioBloque) {
+		return false, nil
+	}
+	ocupante, err := tx.OcupanteConBloqueo(ctx, p.PistaID, p.InicioBloque)
+	if err != nil {
+		return false, err
+	}
+	return ocupante != nil && ocupante.TipoOperacion == domain.Despegue, nil
+}
+
+// otraPistaLibre busca, en orden por nombre, otra pista abierta con el mismo bloque libre, y lo
+// bloquea hasta el final de la transacción para que nadie lo ocupe mientras tanto (ADR-004).
+// Devuelve "" si no hay ninguna.
+func (a *Pistas) otraPistaLibre(ctx context.Context, tx ports.Transaccion, p domain.PedidoDeSlot) (string, error) {
+	pistas, err := tx.Pistas(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, otra := range pistas {
+		if otra.ID == p.PistaID || !otra.Abierta {
+			continue
+		}
+		ocupante, err := tx.OcupanteConBloqueo(ctx, otra.ID, p.InicioBloque)
+		if err != nil {
+			return "", err
+		}
+		if ocupante == nil {
+			return otra.ID, nil
+		}
+	}
+	return "", nil
 }
 
 // ocupar guarda el slot y su evento "slot asignado".

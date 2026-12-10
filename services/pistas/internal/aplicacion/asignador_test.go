@@ -351,6 +351,8 @@ func TestArriboNoLeQuitaElSlotAOtroArribo(t *testing.T) {
 func TestArriboLeQuitaElSlotAUnDespegue(t *testing.T) {
 	repo := nuevoRepo()
 	p := NuevoPistas(repo)
+	// La otra pista también está ocupada a esa hora: no hay adónde mandar al arribo (23.23).
+	_, _ = p.Asignar(context.Background(), pedido("OTRO", domain.Despegue, "18-36", catorce))
 	_, _ = p.Asignar(context.Background(), pedido("LA2000", domain.Despegue, "05-23", catorce))
 
 	res, err := p.Asignar(context.Background(), pedido("AR1000", domain.Arribo, "05-23", catorce))
@@ -360,11 +362,13 @@ func TestArriboLeQuitaElSlotAUnDespegue(t *testing.T) {
 	if res.VueloDesplazadoID != "LA2000" {
 		t.Fatalf("se esperaba que desplace a LA2000, vino %q", res.VueloDesplazadoID)
 	}
-	if len(repo.slots) != 1 || repo.slots[0].VueloID != "AR1000" {
-		t.Fatalf("el slot tiene que quedar solo para el arribo: %+v", repo.slots)
+	for _, s := range repo.slots {
+		if s.PistaID == "05-23" && s.VueloID != "AR1000" {
+			t.Fatalf("el slot tiene que quedar solo para el arribo: %+v", repo.slots)
+		}
 	}
 	tipos := tiposDeEvento(repo.eventos)
-	esperado := []string{domain.EventoSlotAsignado, domain.EventoSlotCedido, domain.EventoSlotAsignado}
+	esperado := []string{domain.EventoSlotAsignado, domain.EventoSlotAsignado, domain.EventoSlotCedido, domain.EventoSlotAsignado}
 	if len(tipos) != len(esperado) {
 		t.Fatalf("eventos: vino %v, se esperaba %v", tipos, esperado)
 	}
@@ -373,19 +377,51 @@ func TestArriboLeQuitaElSlotAUnDespegue(t *testing.T) {
 			t.Fatalf("eventos: vino %v, se esperaba %v", tipos, esperado)
 		}
 	}
-	cedido := repo.eventos[1].Datos.(domain.DatosSlotCedido)
+	cedido := repo.eventos[2].Datos.(domain.DatosSlotCedido)
 	if cedido.VueloID != "LA2000" || cedido.CedidoAVueloID != "AR1000" {
 		t.Fatalf("datos del slot.cedido incorrectos: %+v", cedido)
+	}
+}
+
+// 23.23: si otra pista está libre en el mismo bloque, el arribo va ahí y el despegue conserva su
+// slot. Repetir el pedido del arribo devuelve lo mismo (CA-06).
+func TestArriboVaAOtraPistaLibre(t *testing.T) {
+	repo := nuevoRepo()
+	p := NuevoPistas(repo)
+	_, _ = p.Asignar(context.Background(), pedido("LA2000", domain.Despegue, "05-23", catorce))
+
+	res, err := p.Asignar(context.Background(), pedido("AR1000", domain.Arribo, "05-23", catorce))
+	if err != nil {
+		t.Fatalf("no se esperaba error: %v", err)
+	}
+	if res.VueloDesplazadoID != "" || res.Slot.PistaID != "18-36" || !res.Slot.InicioBloque.Equal(catorce) {
+		t.Fatalf("el arribo tenía que ir a la 18-36 a la misma hora sin desplazar a nadie: %+v", res)
+	}
+	for _, s := range repo.slots {
+		if s.VueloID == "LA2000" && s.PistaID != "05-23" {
+			t.Fatalf("el despegue tenía que conservar su slot: %+v", repo.slots)
+		}
+	}
+	for _, e := range repo.eventos {
+		if e.Tipo == domain.EventoSlotCedido {
+			t.Fatalf("no tenía que haber slot cedido: %v", tiposDeEvento(repo.eventos))
+		}
+	}
+
+	otra, err := p.Asignar(context.Background(), pedido("AR1000", domain.Arribo, "05-23", catorce))
+	if err != nil || !otra.YaAsignado || otra.Slot.PistaID != "18-36" {
+		t.Fatalf("repetir el pedido tenía que devolver el mismo slot: %+v %v", otra, err)
 	}
 }
 
 // El despegue que perdió su slot puede pedir otro (RN-19, CA-14).
 func TestDespegueDesplazadoPuedePedirOtro(t *testing.T) {
 	p := NuevoPistas(nuevoRepo())
+	_, _ = p.Asignar(context.Background(), pedido("OTRO", domain.Despegue, "18-36", catorce))
 	_, _ = p.Asignar(context.Background(), pedido("LA2000", domain.Despegue, "05-23", catorce))
 	_, _ = p.Asignar(context.Background(), pedido("AR1000", domain.Arribo, "05-23", catorce))
 
-	if _, err := p.Asignar(context.Background(), pedido("LA2000", domain.Despegue, "18-36", catorce)); err != nil {
+	if _, err := p.Asignar(context.Background(), pedido("LA2000", domain.Despegue, "18-36", catorce.Add(15*time.Minute))); err != nil {
 		t.Fatalf("el despegue demorado tiene que poder pedir un slot nuevo: %v", err)
 	}
 }
