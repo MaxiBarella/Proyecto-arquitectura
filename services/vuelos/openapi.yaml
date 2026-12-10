@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.7.1
+  version: 0.8.0
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -192,7 +192,10 @@ paths:
         ya empezó. Si está fuera de la ventana, o si la ventana ya pasó,
         responde `400` con `SLOT_OUT_OF_WINDOW` sin consultar a Pistas; el `detail` dice el
         rango en hora de Argentina. A Pistas se le pasa la ventana como `not_before` y
-        `not_after`, así los libres que sugiere caen adentro. Con el slot asignado, el
+        `not_after`, así los libres que sugiere caen adentro. Si en la ventana no queda
+        ninguno, la respuesta trae en `later_free_slots` los 3 primeros de después, que no se
+        pueden pedir: sirven para cancelar el vuelo y publicarlo con ese horario (23.23).
+        Con el slot asignado, el
         horario que vale es el del bloque.
 
         **Si Pistas asigna el slot, la respuesta es `202`, no el vuelo programado.** El
@@ -597,7 +600,13 @@ components:
             - INTERNAL_ERROR
         nearest_free_slots:
           type: array
-          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido (RN-09).
+          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido, dentro de la ventana del vuelo (RN-09). No va si no hay ninguno.
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Slot'
+        later_free_slots:
+          type: array
+          description: Solo en `SLOT_TAKEN` y solo si en la ventana del vuelo no queda ningún libre. Los 3 primeros slots libres después de la ventana, del más temprano al más tardío (23.23). No se pueden pedir para este vuelo (responden `SLOT_OUT_OF_WINDOW`); sirven para cancelarlo y publicarlo de nuevo con ese horario (RN-28).
           maxItems: 3
           items:
             $ref: '#/components/schemas/Slot'
@@ -721,6 +730,22 @@ components:
                     block_start: '2026-10-23T14:15:00Z'
                   - runway_id: '05-23'
                     block_start: '2026-10-23T14:45:00Z'
+            window_full:
+              summary: Slot ocupado y ventana llena (23.23)
+              value:
+                type: /problems/slot-taken
+                title: Slot ocupado
+                status: 409
+                detail: La pista 05-23 ya tiene un vuelo en ese bloque. No quedan slots libres en el horario permitido del vuelo.
+                instance: /flights/7f1c2a3e-5b6d-4e8f-9a0b-1c2d3e4f5a6b/slot-request
+                code: SLOT_TAKEN
+                later_free_slots:
+                  - runway_id: '18-36'
+                    block_start: '2026-10-23T10:15:00Z'
+                  - runway_id: '05-23'
+                    block_start: '2026-10-23T10:30:00Z'
+                  - runway_id: '18-36'
+                    block_start: '2026-10-23T10:30:00Z'
             closed:
               summary: Pista cerrada (RN-27, CA-23)
               value:

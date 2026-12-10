@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -400,6 +401,28 @@ func TestRequestSlotErrors(t *testing.T) {
 				t.Errorf("faltan los libres más cercanos: %+v", p.NearestFreeSlots)
 			}
 		})
+	}
+}
+
+// 23.23: sin libres en la ventana, Vuelos reenvía los de después en later_free_slots y lo dice en
+// el detail.
+func TestRequestSlotWithFullWindowReturnsLaterSlots(t *testing.T) {
+	later := []domain.Slot{{RunwayID: "05-23", BlockStart: time.Date(2026, 10, 23, 15, 15, 0, 0, time.UTC)}}
+	s := newServer()
+	f := s.publish(t, aerolineasArgentinas)
+	s.slots.err = &commands.SlotTakenError{Later: later}
+	rec := s.do(t, http.MethodPost, "/flights/"+f.ID+"/slot-request", aerolineasArgentinas,
+		slotBody("05-23", f.ScheduledAt.Truncate(15*time.Minute)))
+
+	p := decode[problem](t, rec)
+	if rec.Code != http.StatusConflict || p.Code != codeSlotTaken {
+		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
+	}
+	if len(p.NearestFreeSlots) != 0 || len(p.LaterFreeSlots) != 1 || p.LaterFreeSlots[0].RunwayID != "05-23" {
+		t.Errorf("se esperaba solo el libre de después: %s", rec.Body.String())
+	}
+	if !strings.Contains(p.Detail, "No quedan slots libres en el horario permitido") {
+		t.Errorf("el detail tiene que decir que la ventana está llena: %q", p.Detail)
 	}
 }
 
