@@ -202,22 +202,21 @@ const (
 var argentina = time.FixedZone("ART", -3*60*60)
 
 // SlotWindow es desde y hasta cuándo puede empezar el bloque que se pide para el vuelo (23.18,
-// 23.19, 23.20). Pendiente de slot: desde el horario publicado hasta una hora después.
-// Demorado: desde el bloque que perdió hasta seis horas después, porque su horario publicado ya
-// no vale; si no lo tiene guardado (un vuelo de antes de la 23.20), desde ahora. Nunca desde
-// antes de ahora: un bloque que ya empezó no se puede pedir. Si desde queda después de hasta,
-// ya no se puede pedir ninguno.
+// 23.19, 23.22). Pendiente de slot: desde el horario publicado hasta una hora después.
+// Demorado: desde que la aerolínea lo pide, o desde el horario publicado si todavía no llegó,
+// hasta seis horas después de eso; así un vuelo nunca sale antes de su horario y, si la
+// aerolínea tarda en reprogramarlo (por ejemplo, hasta que se levanta una tormenta), sigue
+// teniendo seis horas. Nunca un bloque que ya empezó. Si desde queda después de hasta, ya no se
+// puede pedir ninguno.
 func (f *Flight) SlotWindow(now time.Time) (from, to time.Time) {
-	switch {
-	case f.Status == Delayed && !f.LostBlockStart.IsZero():
-		from, to = f.LostBlockStart, f.LostBlockStart.Add(DelayedSlotWindow)
-	case f.Status == Delayed:
-		from, to = now, now.Add(DelayedSlotWindow)
-	default:
-		from, to = f.ScheduledAt, f.ScheduledAt.Add(PendingSlotWindow)
-	}
+	from = f.ScheduledAt
 	if from.Before(now) {
 		from = now
+	}
+	if f.Status == Delayed {
+		to = from.Add(DelayedSlotWindow)
+	} else {
+		to = f.ScheduledAt.Add(PendingSlotWindow)
 	}
 	return from.UTC(), to.UTC()
 }
