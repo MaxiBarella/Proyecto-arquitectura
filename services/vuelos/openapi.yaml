@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.7.1
+  version: 0.7.2
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -220,7 +220,10 @@ paths:
           description: |
             Pistas asignó el slot. El vuelo pasa a `scheduled` cuando llega el evento.
             Si es un arribo que se quedó con el slot de un despegue (RN-11), la
-            respuesta es la misma.
+            respuesta es la misma. **El `slot.runway_id` puede ser distinto del pedido:**
+            si un arribo pide el slot de un despegue y otra pista abierta está libre en
+            ese mismo bloque, Pistas lo asigna en esa otra pista y el despegue conserva
+            el suyo (23.23). El bloque es siempre el pedido.
           content:
             application/json:
               schema:
