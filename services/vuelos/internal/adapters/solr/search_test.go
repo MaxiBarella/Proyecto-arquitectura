@@ -20,7 +20,7 @@ func TestSearchBuildsQueryAndReadsDocs(t *testing.T) {
 		_ = r.ParseForm()
 		form = r.PostForm
 		_, _ = w.Write([]byte(`{"response":{"numFound":57,"docs":[{"id":"v1","flight_number":"AR1550","airline":"AR",
-			"type":"departure","scope":"domestic","origin":"Córdoba","destination":"Buenos Aires",
+			"type":"departure","origin":"Córdoba","destination":"Buenos Aires",
 			"scheduled_at":"2026-11-10T17:00:00Z","board_at":"2026-11-10T18:00:00Z","status":"scheduled",
 			"slot_runway_id":"05-23","slot_block_start":"2026-11-10T18:00:00Z",
 			"created_at":"2026-11-09T10:00:00Z","updated_at":"2026-11-09T11:00:00Z","data_version":3}]}}`))

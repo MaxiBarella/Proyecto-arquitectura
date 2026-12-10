@@ -8,14 +8,6 @@ const (
 	Departure FlightType = "departure"
 )
 
-// Scope es el ámbito del vuelo.
-type Scope string
-
-const (
-	Domestic      Scope = "domestic"
-	International Scope = "international"
-)
-
 // Status es el estado del vuelo (sección 6 del SPEC).
 type Status string
 

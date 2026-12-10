@@ -53,7 +53,6 @@ type document struct {
 	FlightNumber   string     `json:"flight_number"`
 	Airline        string     `json:"airline"`
 	Type           string     `json:"type"`
-	Scope          string     `json:"scope"`
 	Origin         string     `json:"origin"`
 	Destination    string     `json:"destination"`
 	ScheduledAt    time.Time  `json:"scheduled_at"`
@@ -73,7 +72,6 @@ func toDocument(f queries.IndexedFlight) document {
 		FlightNumber: f.FlightNumber,
 		Airline:      f.Airline,
 		Type:         f.Type,
-		Scope:        f.Scope,
 		Origin:       f.Origin,
 		Destination:  f.Destination,
 		ScheduledAt:  f.ScheduledAt.UTC(),

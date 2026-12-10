@@ -6,7 +6,6 @@ CREATE TABLE flights (
   flight_number VARCHAR(8)   NOT NULL,
   airline       VARCHAR(8)   NOT NULL,
   type          VARCHAR(16)  NOT NULL,
-  scope         VARCHAR(16)  NOT NULL,
   origin        VARCHAR(100) NOT NULL,
   destination   VARCHAR(100) NOT NULL,
   scheduled_at  DATETIME     NOT NULL,
@@ -32,7 +31,6 @@ CREATE TABLE flights (
   -- Para listar los vuelos de una aerolínea por horario (F-07).
   INDEX idx_flights_airline (airline, scheduled_at),
   CONSTRAINT chk_flights_type CHECK (type IN ('arrival', 'departure')),
-  CONSTRAINT chk_flights_scope CHECK (scope IN ('domestic', 'international')),
   CONSTRAINT chk_flights_status CHECK (status IN ('pending_slot', 'scheduled', 'delayed', 'completed', 'diverted', 'cancelled')),
   CONSTRAINT chk_flights_slot CHECK ((runway_id IS NULL) = (block_start IS NULL))
 );

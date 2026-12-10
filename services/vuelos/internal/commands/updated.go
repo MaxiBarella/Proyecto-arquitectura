@@ -20,7 +20,6 @@ type FlightUpdatedData struct {
 	FlightNumber string          `json:"flight_number"`
 	Airline      string          `json:"airline"`
 	Type         string          `json:"type"`
-	Scope        string          `json:"scope"`
 	Origin       string          `json:"origin"`
 	Destination  string          `json:"destination"`
 	ScheduledAt  time.Time       `json:"scheduled_at"`
@@ -44,7 +43,6 @@ func NewFlightUpdatedData(f *domain.Flight) FlightUpdatedData {
 		FlightNumber: f.Number,
 		Airline:      f.Airline,
 		Type:         string(f.Type),
-		Scope:        string(f.Scope),
 		Origin:       f.Origin,
 		Destination:  f.Destination,
 		ScheduledAt:  f.ScheduledAt.UTC(),

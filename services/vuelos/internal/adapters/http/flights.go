@@ -69,7 +69,6 @@ func identity(c *gin.Context) commands.Identity {
 type newFlightRequest struct {
 	FlightNumber string    `json:"flight_number"`
 	Type         string    `json:"type"`
-	Scope        string    `json:"scope"`
 	Origin       string    `json:"origin"`
 	Destination  string    `json:"destination"`
 	ScheduledAt  time.Time `json:"scheduled_at"`
@@ -85,7 +84,6 @@ type flightResponse struct {
 	FlightNumber string    `json:"flight_number"`
 	Airline      string    `json:"airline"`
 	Type         string    `json:"type"`
-	Scope        string    `json:"scope"`
 	Origin       string    `json:"origin"`
 	Destination  string    `json:"destination"`
 	ScheduledAt  time.Time `json:"scheduled_at"`
@@ -109,7 +107,6 @@ func toResponse(f *domain.Flight) flightResponse {
 		FlightNumber: f.Number,
 		Airline:      f.Airline,
 		Type:         string(f.Type),
-		Scope:        string(f.Scope),
 		Origin:       f.Origin,
 		Destination:  f.Destination,
 		ScheduledAt:  f.ScheduledAt.UTC(),
@@ -137,7 +134,6 @@ func (h *handlers) publish(c *gin.Context) {
 	f, err := h.cmds.Publish(c.Request.Context(), identity(c), domain.NewFlightData{
 		Number:      req.FlightNumber,
 		Type:        domain.FlightType(req.Type),
-		Scope:       domain.Scope(req.Scope),
 		Origin:      req.Origin,
 		Destination: req.Destination,
 		ScheduledAt: req.ScheduledAt,

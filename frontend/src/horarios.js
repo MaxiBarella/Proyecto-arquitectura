@@ -75,4 +75,3 @@ export function bloqueDe(iso) {
 
 // Nombres para mostrar.
 export const TIPOS = { arrival: 'Arribo', departure: 'Despegue' };
-export const AMBITOS = { domestic: 'Nacional', international: 'Internacional' };

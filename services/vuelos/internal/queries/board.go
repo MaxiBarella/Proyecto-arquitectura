@@ -15,7 +15,6 @@ const BoardPageSize = 20
 const (
 	SortByTime    = "scheduled_at"
 	SortByAirline = "airline"
-	SortByScope   = "scope"
 )
 
 // ErrBoardUnavailable es un tablero que no se pudo consultar porque el índice no

@@ -39,10 +39,9 @@
   <!-- La versión del vuelo, para descartar un cambio viejo (14.6). -->
   <field name="data_version" type="plong" indexed="false" stored="true" required="true"/>
 
-  <!-- Filtros (14.1) y orden por aerolínea y por ámbito (RN-35). -->
+  <!-- Filtros (14.1) y orden por aerolínea (RN-35). Sin ámbito desde la 23.17. -->
   <field name="airline" type="string" indexed="true" stored="true" required="true"/>
   <field name="type" type="string" indexed="true" stored="true" required="true"/>
-  <field name="scope" type="string" indexed="true" stored="true" required="true"/>
   <field name="status" type="string" indexed="true" stored="true" required="true"/>
   <!-- El horario que vale (RN-39): filtro por fecha y orden. -->
   <field name="board_at" type="pdate" indexed="true" stored="true" required="true"/>

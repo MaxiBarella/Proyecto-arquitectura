@@ -17,7 +17,6 @@ func departureData() NewFlightData {
 	return NewFlightData{
 		Number:      "1550",
 		Type:        Departure,
-		Scope:       Domestic,
 		Origin:      "Córdoba",
 		Destination: "Buenos Aires",
 		ScheduledAt: block,
@@ -28,7 +27,6 @@ func arrivalData() NewFlightData {
 	return NewFlightData{
 		Number:      "4021",
 		Type:        Arrival,
-		Scope:       International,
 		Origin:      "Santiago",
 		Destination: "Córdoba",
 		ScheduledAt: block,
@@ -108,7 +106,6 @@ func TestNewFlightRejectsInvalidData(t *testing.T) {
 		"número de más de 4 cifras":            func(d *NewFlightData) { d.Number = "15500" },
 		"número vacío":                         func(d *NewFlightData) { d.Number = "" },
 		"tipo inválido":                        func(d *NewFlightData) { d.Type = "transit" },
-		"ámbito inválido":                      func(d *NewFlightData) { d.Scope = "local" },
 		"sin destino":                          func(d *NewFlightData) { d.Destination = " " },
 		"sin horario":                          func(d *NewFlightData) { d.ScheduledAt = time.Time{} },
 		"despegue que no sale de acá":          func(d *NewFlightData) { d.Origin = "Rosario" },

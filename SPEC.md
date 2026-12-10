@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.11, para la defensa final (4/12/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.12, para la defensa final (4/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -24,7 +24,6 @@ No es un sistema de altas, bajas y consultas: la acción principal, pedir un slo
 | **Arribo** | Vuelo que viene de otro aeropuerto y aterriza en el nuestro. Nuestro aeropuerto es su destino. |
 | **Tipo de operación** | Si el vuelo es un arribo o un despegue. |
 | **Número de vuelo** | El código con que la aerolínea identifica el vuelo, por ejemplo `AR1550`. |
-| **Ámbito** | Si el vuelo es nacional o internacional. |
 | **Pista** | Recurso físico donde se aterriza y se despega. Puede estar abierta o cerrada. |
 | **Bloque** | Cada una de las partes de 15 minutos en que se divide el día de una pista. |
 | **Slot** | El derecho de un vuelo a usar una pista durante un bloque. Sirve igual para aterrizar que para despegar. |
@@ -171,7 +170,6 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 | Número de vuelo | El código de la aerolínea y de 1 a 4 números, por ejemplo `AR1550` (RN-43). |
 | Aerolínea | La dueña del vuelo. |
 | Tipo de operación | Arribo o despegue. |
-| Ámbito | Nacional o internacional. |
 | Origen | Nombre de la ciudad, con la primera letra de cada palabra en mayúscula (RN-45). |
 | Destino | Nombre de la ciudad, como el origen. |
 | Horario | Cuándo la aerolínea quiere operar. Cuando el vuelo tiene slot, vale el horario del bloque (RN-38). |
@@ -183,7 +181,7 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 |---|---|
 | RN-33 | El tablero se filtra por tipo de operación, estado, aerolínea y fecha. La fecha es el día en hora de Argentina (UTC−3). Si no se filtra por fecha, se muestran los vuelos de hoy en adelante. |
 | RN-34 | Se puede buscar por texto en el número de vuelo y en la ciudad. La búsqueda encuentra por el comienzo y no distingue mayúsculas ni tildes: "ar15" encuentra AR1550 y "cordoba", Córdoba. |
-| RN-35 | El orden por defecto es por horario. También se puede ordenar por aerolínea y por ámbito. Si dos vuelos empatan en el orden elegido, va primero el de horario más temprano y, si siguen empatados, el que va primero por número de vuelo. |
+| RN-35 | El orden por defecto es por horario. También se puede ordenar por aerolínea. Si dos vuelos empatan en el orden elegido, va primero el de horario más temprano y, si siguen empatados, el que va primero por número de vuelo. |
 | RN-36 | Los resultados se muestran de a 20 vuelos por página. |
 | RN-37 | Un cambio en un vuelo llega al índice de búsqueda en 60 segundos como máximo. El tablero guarda cada consulta otros 60 segundos, así que el visitante lo ve en 2 minutos como máximo. |
 | RN-39 | En el tablero, el horario de un vuelo es el de su bloque si tiene slot, y el publicado si no. Con ese horario se muestra, se ordena y se filtra por fecha. |
@@ -324,7 +322,7 @@ Puntos que las decisiones tomadas no resuelven. Cada uno necesita una decisión 
 | 9 | **Resuelto en la versión 0.3:** cada aerolínea ve y opera solo sus vuelos (decisión 18). | RN-30, F-07 |
 | 10 | **Resuelto en la versión 0.3:** las cuentas se cargan al arrancar (decisión 18). | Sección 3 |
 | 11 | **Resuelto en la versión 0.3:** filtros, búsqueda por texto, órdenes y paginación (decisiones 14.1 y 14.4). | RN-33 a RN-36, F-14 |
-| 12 | **Resuelto en la versión 0.3:** se suman número de vuelo y ámbito (decisión 18). | Sección 5, F-02 |
+| 12 | **Resuelto en la versión 0.3:** se suman número de vuelo y ámbito (decisión 18). **En la versión 0.12** se saca el ámbito (decisión 23.17). | Sección 5, F-02 |
 | 13 | **Resuelto en la versión 0.2:** la aptitud operativa es una sola (decisión 6.7). | RN-15, F-18 |
 | 14 | **Resuelto en la versión 0.5:** se consumen las notificaciones por email de Recién hecho, para avisarle a la aerolínea cuando el clima le demora o le desvía un vuelo (decisión 27.1). | F-19 |
 | 15 | **Resuelto en la versión 0.3:** la lista de alternativos es SAOU, SAAR, SAME, SABE y SAEZ (decisión 18). | RN-25, F-20 |
@@ -352,3 +350,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.9 | 4/12/2026 | Incorpora la 23.11: la aerolínea escribe solo los números del vuelo y el sistema agrega su código adelante (RN-43, CA-44). Antes se podía publicar un vuelo sin código, como `3500`, o con el de otra aerolínea. |
 | 0.10 | 4/12/2026 | Incorpora la 23.12: no se repite un número de vuelo el mismo día, salvo que el anterior esté cancelado (RN-44, CA-45). |
 | 0.11 | 4/12/2026 | Incorpora la 23.15: el origen y el destino se guardan con mayúscula inicial en cada palabra (RN-45, CA-46). |
+| 0.12 | 4/12/2026 | Incorpora la 23.17: los vuelos dejan de tener ámbito (nacional o internacional), y el tablero ya no se ordena por ámbito (sección 5, RN-35). |

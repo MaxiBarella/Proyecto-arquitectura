@@ -51,7 +51,7 @@ export const options = {
 const TIPOS = ['arrival', 'departure'];
 const ESTADOS = ['scheduled', 'delayed', 'pending_slot'];
 const AEROLINEAS = ['AR', 'LA'];
-const ORDENES = ['scheduled_at', 'airline', 'scope'];
+const ORDENES = ['scheduled_at', 'airline'];
 // Comienzos de números de vuelo y de las ciudades de sembrar-tablero.js (RN-34).
 const BUSQUEDAS = [
   'ar', 'la', 'ar1', 'ar2', 'ar3', 'ar4', 'ar5', 'ar6', 'ar7', 'ar8',

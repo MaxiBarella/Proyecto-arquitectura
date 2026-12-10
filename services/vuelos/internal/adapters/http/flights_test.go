@@ -153,7 +153,6 @@ func departure() map[string]any {
 	return map[string]any{
 		"flight_number": "1550",
 		"type":          "departure",
-		"scope":         "domestic",
 		"origin":        "Córdoba",
 		"destination":   "Buenos Aires",
 		"scheduled_at":  time.Now().UTC().Add(48 * time.Hour).Truncate(time.Minute).Format(time.RFC3339),

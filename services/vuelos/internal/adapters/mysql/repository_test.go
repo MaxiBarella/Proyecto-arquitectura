@@ -104,7 +104,6 @@ func newFlight(t *testing.T, airline, number string, scheduledAt time.Time) *dom
 	f, err := domain.NewFlight(domain.NewID(), airline, domain.NewFlightData{
 		Number:      strings.TrimPrefix(number, airline),
 		Type:        domain.Departure,
-		Scope:       domain.Domestic,
 		Origin:      "Córdoba",
 		Destination: "Buenos Aires",
 		ScheduledAt: scheduledAt,
