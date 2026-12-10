@@ -44,6 +44,17 @@ function conMensaje(e) {
   return e;
 }
 
+// Slot ocupado sin ningún libre en la ventana del vuelo: se informan los primeros de después, que
+// no se pueden pedir sin publicar el vuelo de nuevo con ese horario (23.24, RN-28).
+function sinLibresEnLaVentana(ventana, despues) {
+  const desde = fechaYHora(new Date(ventana.primero).toISOString());
+  const hasta = fechaYHora(new Date(ventana.ultimo).toISOString());
+  const lleno = `Ese slot ya está ocupado y no quedan slots libres entre las ${desde} y las ${hasta}.`;
+  if (despues.length === 0) return `${lleno} Probá de nuevo en un rato.`;
+  const lista = despues.map((s) => `pista ${s.runway_id} a las ${fechaYHora(s.block_start)}`).join('; ');
+  return `${lleno} Los primeros libres después son: ${lista}. Para usar uno, cancelá el vuelo y publicalo de nuevo con ese horario.`;
+}
+
 export default function Aerolinea() {
   const sesion = useSesion();
   const [estado, setEstado] = useState('');
@@ -359,8 +370,14 @@ function PedirSlot({ vuelo, alAsignar }) {
       const respuesta = await pedir(`/vuelos/flights/${vuelo.id}/slot-request`, { metodo: 'POST', cuerpo: slot });
       alAsignar(respuesta.slot, slot.runway_id);
     } catch (e) {
-      setError(conMensaje(e));
-      setLibres(e.problema?.nearest_free_slots || []);
+      const cercanos = e.problema?.nearest_free_slots || [];
+      if (e.codigo === 'SLOT_TAKEN' && cercanos.length === 0) {
+        e.message = sinLibresEnLaVentana(ventana, e.problema?.later_free_slots || []);
+        setError(e);
+      } else {
+        setError(conMensaje(e));
+      }
+      setLibres(cercanos);
     } finally {
       setEnviando(false);
     }

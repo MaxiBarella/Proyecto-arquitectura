@@ -143,6 +143,15 @@ type problemBody struct {
 	Code             string     `json:"code"`
 	Detail           string     `json:"detail"`
 	NearestFreeSlots []slotBody `json:"nearest_free_slots"`
+	LaterFreeSlots   []slotBody `json:"later_free_slots"`
+}
+
+func toSlots(body []slotBody) []domain.Slot {
+	slots := make([]domain.Slot, len(body))
+	for i, s := range body {
+		slots[i] = domain.Slot{RunwayID: s.RunwayID, BlockStart: s.BlockStart.UTC()}
+	}
+	return slots
 }
 
 // once hace un intento, con su propio plazo (4.16).
@@ -198,11 +207,7 @@ func rejection(resp *http.Response) error {
 	_ = json.NewDecoder(resp.Body).Decode(&p)
 	switch p.Code {
 	case "SLOT_TAKEN":
-		nearest := make([]domain.Slot, len(p.NearestFreeSlots))
-		for i, s := range p.NearestFreeSlots {
-			nearest[i] = domain.Slot{RunwayID: s.RunwayID, BlockStart: s.BlockStart.UTC()}
-		}
-		return &commands.SlotTakenError{Nearest: nearest}
+		return &commands.SlotTakenError{Nearest: toSlots(p.NearestFreeSlots), Later: toSlots(p.LaterFreeSlots)}
 	case "RUNWAY_CLOSED":
 		return commands.ErrRunwayClosed
 	case "RUNWAY_NOT_FOUND":

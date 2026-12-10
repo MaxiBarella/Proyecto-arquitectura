@@ -97,11 +97,21 @@ func (a *Pistas) asignarEn(ctx context.Context, tx ports.Transaccion, p domain.P
 
 	switch domain.Decidir(p.TipoOperacion, ocupante) {
 	case domain.Rechazar:
-		libres, err := a.libresCercanos(ctx, tx, p)
+		libres, err := a.libresCercanos(ctx, tx, p, p.NoAntesDe, p.NoDespuesDe)
 		if err != nil {
 			return domain.Resultado{}, err
 		}
-		return domain.Resultado{}, domain.ErrSlotOcupado{Libres: libres}
+		// Si en la ventana no queda ningún libre, se informan los primeros de después, para que
+		// la aerolínea sepa a qué hora publicar el vuelo de nuevo (23.24). Solo después: un vuelo
+		// no sale antes de su horario publicado (23.18).
+		var posteriores []domain.SlotLibre
+		if len(libres) == 0 && !p.NoDespuesDe.IsZero() {
+			posteriores, err = a.libresCercanos(ctx, tx, p, domain.PrimerBloqueDespuesDe(p.NoDespuesDe), time.Time{})
+			if err != nil {
+				return domain.Resultado{}, err
+			}
+		}
+		return domain.Resultado{}, domain.ErrSlotOcupado{Libres: libres, Posteriores: posteriores}
 
 	case domain.Ceder:
 		// Si otra pista abierta está libre en el mismo bloque, el arribo va ahí y el despegue
@@ -206,7 +216,9 @@ func (a *Pistas) ocupar(ctx context.Context, tx ports.Transaccion, p domain.Pedi
 	return s, nil
 }
 
-func (a *Pistas) libresCercanos(ctx context.Context, tx ports.Transaccion, p domain.PedidoDeSlot) ([]domain.SlotLibre, error) {
+// libresCercanos busca los libres más cercanos al pedido que empiezan entre desde y hasta (cero
+// es sin límite de ese lado).
+func (a *Pistas) libresCercanos(ctx context.Context, tx ports.Transaccion, p domain.PedidoDeSlot, desde, hasta time.Time) ([]domain.SlotLibre, error) {
 	pistas, err := tx.Pistas(ctx)
 	if err != nil {
 		return nil, err
@@ -218,7 +230,7 @@ func (a *Pistas) libresCercanos(ctx context.Context, tx ports.Transaccion, p dom
 		if err != nil {
 			return nil, err
 		}
-		libres = domain.SlotsLibresCercanos(pedido, pistas, ocupados, domain.CantidadDeLibresCercanos, ventana, p.NoAntesDe, p.NoDespuesDe)
+		libres = domain.SlotsLibresCercanos(pedido, pistas, ocupados, domain.CantidadDeLibresCercanos, ventana, desde, hasta)
 		if len(libres) == domain.CantidadDeLibresCercanos {
 			break
 		}

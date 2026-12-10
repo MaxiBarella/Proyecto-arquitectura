@@ -91,6 +91,8 @@ type problema struct {
 	Detail           string     `json:"detail,omitempty"`
 	Code             string     `json:"code"`
 	NearestFreeSlots []slotJSON `json:"nearest_free_slots,omitempty"`
+	// LaterFreeSlots va solo en SLOT_TAKEN y solo si no hay libres en la ventana (23.24).
+	LaterFreeSlots []slotJSON `json:"later_free_slots,omitempty"`
 }
 
 func (h *handlers) asignar(c *gin.Context) {
@@ -176,12 +178,9 @@ func (h *handlers) responderError(c *gin.Context, err error) {
 		responder(c, problema{Type: "/problems/flight-already-has-slot", Title: "El vuelo ya tiene un slot",
 			Status: http.StatusConflict, Code: "FLIGHT_ALREADY_HAS_SLOT"})
 	case errors.As(err, &ocupado):
-		libres := make([]slotJSON, len(ocupado.Libres))
-		for i, l := range ocupado.Libres {
-			libres[i] = slotJSON{RunwayID: l.PistaID, BlockStart: l.InicioBloque.UTC()}
-		}
 		responder(c, problema{Type: "/problems/slot-taken", Title: "Slot ocupado",
-			Status: http.StatusConflict, Code: "SLOT_TAKEN", NearestFreeSlots: libres})
+			Status: http.StatusConflict, Code: "SLOT_TAKEN",
+			NearestFreeSlots: slotsJSON(ocupado.Libres), LaterFreeSlots: slotsJSON(ocupado.Posteriores)})
 	default:
 		h.log.ErrorContext(c.Request.Context(), "falla al atender el pedido", "error", err,
 			"correlation_id", aplicacion.CorrelacionDe(c.Request.Context()))
@@ -193,4 +192,12 @@ func (h *handlers) responderError(c *gin.Context, err error) {
 func responder(c *gin.Context, p problema) {
 	c.Header("Content-Type", "application/problem+json")
 	c.JSON(p.Status, p)
+}
+
+func slotsJSON(libres []domain.SlotLibre) []slotJSON {
+	out := make([]slotJSON, len(libres))
+	for i, l := range libres {
+		out[i] = slotJSON{RunwayID: l.PistaID, BlockStart: l.InicioBloque.UTC()}
+	}
+	return out
 }

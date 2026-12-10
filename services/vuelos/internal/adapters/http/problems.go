@@ -22,6 +22,8 @@ type problem struct {
 	Code     string `json:"code"`
 	// NearestFreeSlots va solo en SLOT_TAKEN (RN-09).
 	NearestFreeSlots []slotDTO `json:"nearest_free_slots,omitempty"`
+	// LaterFreeSlots va solo en SLOT_TAKEN y solo si no hay libres en la ventana (23.24).
+	LaterFreeSlots []slotDTO `json:"later_free_slots,omitempty"`
 }
 
 // Códigos de error del contrato (openapi.yaml).

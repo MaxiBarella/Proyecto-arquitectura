@@ -111,6 +111,10 @@ func TestRejectionsAreNotRetried(t *testing.T) {
 			var taken *commands.SlotTakenError
 			return errors.As(err, &taken) && len(taken.Nearest) == 1 && taken.Nearest[0].RunwayID == "18-36"
 		}},
+		{"ventana llena (23.24)", problemResponse("SLOT_TAKEN", map[string]any{"later_free_slots": nearest}), func(err error) bool {
+			var taken *commands.SlotTakenError
+			return errors.As(err, &taken) && len(taken.Nearest) == 0 && len(taken.Later) == 1 && taken.Later[0].RunwayID == "18-36"
+		}},
 		{"pista cerrada", problemResponse("RUNWAY_CLOSED", nil), func(err error) bool { return errors.Is(err, commands.ErrRunwayClosed) }},
 		{"el vuelo ya tiene slot", problemResponse("FLIGHT_ALREADY_HAS_SLOT", nil), func(err error) bool { return errors.Is(err, domain.ErrInvalidTransition) }},
 		{"pista inexistente", func(w http.ResponseWriter, _ *http.Request) {

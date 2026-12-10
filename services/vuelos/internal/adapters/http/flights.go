@@ -231,14 +231,15 @@ func (h *handlers) requestSlot(c *gin.Context) {
 			Status:   string(f.Status),
 		})
 	case errors.As(err, &taken):
-		nearest := make([]slotDTO, len(taken.Nearest))
-		for i, s := range taken.Nearest {
-			nearest[i] = slotDTO{RunwayID: s.RunwayID, BlockStart: s.BlockStart.UTC()}
+		detail := fmt.Sprintf("La pista %s ya tiene un vuelo en ese bloque.", req.RunwayID)
+		if len(taken.Nearest) == 0 {
+			detail += " No quedan slots libres en el horario permitido del vuelo."
 		}
 		writeProblemBody(c, http.StatusConflict, problem{
 			Code:             codeSlotTaken,
-			Detail:           fmt.Sprintf("La pista %s ya tiene un vuelo en ese bloque.", req.RunwayID),
-			NearestFreeSlots: nearest,
+			Detail:           detail,
+			NearestFreeSlots: slotDTOs(taken.Nearest),
+			LaterFreeSlots:   slotDTOs(taken.Later),
 		}, 0)
 	case errors.Is(err, commands.ErrRunwayClosed):
 		writeProblem(c, http.StatusConflict, codeRunwayClosed, fmt.Sprintf("La pista %s está cerrada.", req.RunwayID), 0)
@@ -262,4 +263,12 @@ func validStatus(s domain.Status) bool {
 		return true
 	}
 	return false
+}
+
+func slotDTOs(slots []domain.Slot) []slotDTO {
+	out := make([]slotDTO, len(slots))
+	for i, s := range slots {
+		out[i] = slotDTO{RunwayID: s.RunwayID, BlockStart: s.BlockStart.UTC()}
+	}
+	return out
 }
