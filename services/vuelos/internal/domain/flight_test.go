@@ -370,6 +370,10 @@ func TestSlotWindow(t *testing.T) {
 		{"demorado, seis horas desde ahora", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7 * time.Hour), true},
 		{"demorado, más de seis horas", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7*time.Hour + 15*time.Minute), false},
 		{"demorado, un bloque que ya empezó", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(45 * time.Minute), false},
+		// Demorado antes de su horario: se demora para después, nunca para antes.
+		{"demorado, antes de su horario", newFlight(t, departureData(), Delayed), now, block.Add(-15 * time.Minute), false},
+		{"demorado, seis horas desde su horario", newFlight(t, departureData(), Delayed), now, block.Add(6 * time.Hour), true},
+		{"demorado, más de seis horas desde su horario", newFlight(t, departureData(), Delayed), now, block.Add(6*time.Hour + 15*time.Minute), false},
 	}
 	for _, c := range cases {
 		err := c.f.CheckSlotWindow(Slot{RunwayID: "05-23", BlockStart: c.block}, c.now)

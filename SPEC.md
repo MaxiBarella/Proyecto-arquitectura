@@ -115,7 +115,7 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 | RN-10 | Si dos pedidos por el mismo slot llegan al mismo tiempo, uno solo lo obtiene. El otro recibe la respuesta que le corresponda según RN-09 o RN-11. Nunca quedan dos vuelos con el mismo slot, y ninguna asignación se pierde. |
 | RN-27 | No se puede pedir un slot en una pista cerrada. El pedido se rechaza. |
 | RN-28 | El slot de un vuelo programado no se cambia. Para cambiarlo, la aerolínea cancela el vuelo y lo publica de nuevo. |
-| RN-38 | El bloque que pide la aerolínea tiene que empezar dentro de la ventana del vuelo. Pendiente de slot: desde el horario publicado hasta una hora después; para un vuelo publicado a las 11:55, de las 12:00 a las 12:45. Demorado: desde el momento del pedido hasta seis horas después, porque su horario publicado ya no vale. Nunca un bloque que ya empezó. Si un vuelo pendiente ya no tiene bloques en su ventana, no puede pedir slot: se cancela y se publica de nuevo (RN-28). Una vez asignado el slot, el horario que vale es el del bloque. |
+| RN-38 | El bloque que pide la aerolínea tiene que empezar dentro de la ventana del vuelo. Pendiente de slot: desde el horario publicado hasta una hora después; para un vuelo publicado a las 11:55, de las 12:00 a las 12:45. Demorado: desde su horario publicado o desde el momento del pedido, lo que sea más tarde, hasta seis horas después; se demora para después, nunca para antes. Nunca un bloque que ya empezó. Si un vuelo pendiente ya no tiene bloques en su ventana, no puede pedir slot: se cancela y se publica de nuevo (RN-28). Una vez asignado el slot, el horario que vale es el del bloque. |
 
 ### Prioridad de los arribos
 
@@ -278,7 +278,7 @@ Cada criterio indica la regla que comprueba.
 | CA-45 | RN-44 | Dado un vuelo AR1550 publicado para un día, cuando la aerolínea publica otro AR1550 para ese mismo día, entonces se rechaza; para otro día, se acepta. Si el primero está cancelado, también se acepta el mismo día. |
 | CA-46 | RN-45 | Dado un vuelo publicado con destino `buenos aires`, entonces el tablero lo muestra como `Buenos Aires`. |
 | CA-47 | RN-38, RN-09 | Dado un vuelo pendiente publicado a las 11:55, cuando la aerolínea pide el slot de las 11:45 o el de las 13:00, entonces se rechaza; el de las 12:00 y el de las 12:45 se aceptan. Si el de las 12:00 está ocupado, los libres que se sugieren son de las 12:00 a las 12:45. |
-| CA-48 | RN-38 | Dado un despegue demorado a las 15:00, cuando la aerolínea pide un slot, entonces se acepta uno de las 15:00 a las 21:00 y se rechaza uno que ya empezó o uno de las 21:15. |
+| CA-48 | RN-38 | Dado un despegue demorado a las 15:00 cuyo horario publicado ya pasó, cuando la aerolínea pide un slot, entonces se acepta uno de las 15:00 a las 21:00 y se rechaza uno que ya empezó o uno de las 21:15. Si su horario publicado era mañana a las 10:00, se acepta uno de mañana de las 10:00 a las 16:00, y no uno anterior. |
 | CA-28 | RN-28 | Dado un vuelo programado, cuando la aerolínea pide otro slot para él, entonces el pedido se rechaza y el vuelo conserva su slot. |
 
 ### Tablero
