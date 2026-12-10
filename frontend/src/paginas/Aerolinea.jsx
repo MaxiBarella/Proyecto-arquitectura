@@ -304,9 +304,13 @@ function FilaVuelo({ vuelo, alCambiar }) {
             {pidiendo && (
               <PedirSlot
                 vuelo={vuelo}
-                alAsignar={(slot) => {
+                alAsignar={(slot, pedida) => {
                   setPidiendo(false);
-                  alCambiar(`Slot pedido para ${vuelo.flight_number}: pista ${slot.runway_id} el ${fechaYHora(slot.block_start)}. En unos segundos pasa a programado.`);
+                  // Un arribo puede ir a otra pista libre a la misma hora, en vez de desplazar a un despegue (23.23).
+                  const otraPista = pedida && slot.runway_id !== pedida
+                    ? ` La ${pedida} la tenía un despegue y la ${slot.runway_id} estaba libre a la misma hora, así que no se demoró a nadie.`
+                    : '';
+                  alCambiar(`Slot pedido para ${vuelo.flight_number}: pista ${slot.runway_id} el ${fechaYHora(slot.block_start)}.${otraPista} En unos segundos pasa a programado.`);
                 }}
               />
             )}
@@ -353,7 +357,7 @@ function PedirSlot({ vuelo, alAsignar }) {
     setEnviando(true);
     try {
       const respuesta = await pedir(`/vuelos/flights/${vuelo.id}/slot-request`, { metodo: 'POST', cuerpo: slot });
-      alAsignar(respuesta.slot);
+      alAsignar(respuesta.slot, slot.runway_id);
     } catch (e) {
       setError(conMensaje(e));
       setLibres(e.problema?.nearest_free_slots || []);

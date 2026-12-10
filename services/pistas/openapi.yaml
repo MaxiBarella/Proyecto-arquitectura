@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Pistas API
-  version: 0.7.1
+  version: 0.8.0
   summary: Asignación de slots de pista y administración de las pistas.
   description: |
     API del servicio Pistas. Tiene dos partes:
@@ -46,9 +46,11 @@ paths:
         Asigna el slot exacto que se pide (RN-07) o rechaza el pedido.
 
         - Si el slot está libre, es del vuelo (RN-08).
-        - Si lo tiene un despegue y el que pide es un arribo, el arribo se lo queda
-          (RN-11): la respuesta trae `displaced_flight_id` y Pistas publica
-          `pistas.slot.cedido`.
+        - Si lo tiene un despegue y el que pide es un arribo: si otra pista abierta está
+          libre en ese mismo bloque, el arribo va ahí y la respuesta trae ese `runway_id`,
+          distinto del pedido; el despegue conserva su slot (23.23). Si no hay ninguna
+          libre, el arribo se queda con el slot (RN-11): la respuesta trae
+          `displaced_flight_id` y Pistas publica `pistas.slot.cedido`.
         - En cualquier otro caso ocupado, se rechaza con los 3 libres más cercanos
           (RN-09). Si el pedido trae `not_before` o `not_after`, solo los que empiezan
           entre esos dos momentos, la ventana del vuelo (23.18, 23.19).

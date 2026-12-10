@@ -88,11 +88,50 @@ func TestPedidosSimultaneosPorElMismoSlot(t *testing.T) {
 	verificarUnSoloVuelo(t, repo)
 }
 
-// CA-08: un arribo y varios despegues piden el mismo slot a la vez; termina siendo del arribo.
+// CA-08: un arribo y varios despegues piden el mismo slot a la vez. Con la otra pista ocupada a
+// esa hora, no hay adónde mandar al arribo (23.23): el slot termina siendo del arribo.
 func TestArriboYDespeguesSimultaneos(t *testing.T) {
 	repo := levantarBase(t)
 	pistas := aplicacion.NuevoPistas(repo)
+	if _, err := pistas.Asignar(context.Background(), domain.PedidoDeSlot{
+		VueloID: "OTRO", TipoOperacion: domain.Despegue, PistaID: "18-36", InicioBloque: bloque,
+	}); err != nil {
+		t.Fatal(err)
+	}
 
+	pedirALaVez(pistas)
+
+	enLaPedida := slotsDe(t, repo, "05-23")
+	if len(enLaPedida) != 1 || enLaPedida[0].VueloID != "A01" {
+		t.Fatalf("el slot tenía que quedar solo para el arribo: %+v", enLaPedida)
+	}
+}
+
+// 23.23 y CA-08: lo mismo con la otra pista libre. El arribo termina con un slot a esa hora, en la
+// pedida o en la otra, y nunca quedan dos vuelos en el mismo slot.
+func TestArriboYDespeguesSimultaneosConOtraPistaLibre(t *testing.T) {
+	repo := levantarBase(t)
+	pistas := aplicacion.NuevoPistas(repo)
+
+	pedirALaVez(pistas)
+
+	enLaPedida, enLaOtra := slotsDe(t, repo, "05-23"), slotsDe(t, repo, "18-36")
+	if len(enLaPedida) != 1 || len(enLaOtra) > 1 {
+		t.Fatalf("cada slot tiene que tener a lo sumo un vuelo: 05-23 %+v, 18-36 %+v", enLaPedida, enLaOtra)
+	}
+	arribo := 0
+	for _, s := range append(enLaPedida, enLaOtra...) {
+		if s.VueloID == "A01" {
+			arribo++
+		}
+	}
+	if arribo != 1 {
+		t.Fatalf("el arribo tenía que quedar con un slot a esa hora: 05-23 %+v, 18-36 %+v", enLaPedida, enLaOtra)
+	}
+}
+
+// pedirALaVez manda cinco despegues y un arribo por el slot de 05-23 a la vez.
+func pedirALaVez(pistas *aplicacion.Pistas) {
 	var wg sync.WaitGroup
 	pedir := func(vuelo string, tipo domain.TipoOperacion) {
 		defer wg.Done()
@@ -107,11 +146,21 @@ func TestArriboYDespeguesSimultaneos(t *testing.T) {
 	wg.Add(1)
 	go pedir("A01", domain.Arribo)
 	wg.Wait()
+}
 
-	ocupados := verificarUnSoloVuelo(t, repo)
-	if ocupados[0].VueloID != "A01" {
-		t.Fatalf("el slot tenía que quedar para el arribo, quedó para %s", ocupados[0].VueloID)
+func slotsDe(t *testing.T, repo *Repositorio, pista string) []domain.Slot {
+	t.Helper()
+	ocupados, err := repo.SlotsOcupados(context.Background(), bloque, bloque.Add(domain.DuracionBloque))
+	if err != nil {
+		t.Fatal(err)
 	}
+	var res []domain.Slot
+	for _, s := range ocupados {
+		if s.PistaID == pista {
+			res = append(res, s)
+		}
+	}
+	return res
 }
 
 // CA-06: el mismo pedido enviado varias veces a la vez ocupa un solo slot.

@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.17, para la defensa final (11/12/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17, 23.18, 23.19, 23.21, 23.22 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.18, para la defensa final (11/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17, 23.18, 23.19, 23.21, 23.22, 23.23 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -109,7 +109,7 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 | ID | Regla |
 |---|---|
 | RN-06 | Todo vuelo necesita un slot para quedar programado. Un vuelo recién publicado no tiene slot. |
-| RN-07 | La aerolínea pide un slot exacto: una pista y un bloque. El sistema no elige por ella. |
+| RN-07 | La aerolínea pide un slot exacto: una pista y un bloque. El sistema no elige por ella, salvo en el caso de RN-11: un arribo puede ir a otra pista libre del mismo bloque. |
 | RN-08 | Si el slot está libre, el vuelo se lo queda. |
 | RN-09 | Si el slot está ocupado y no corresponde aplicar la prioridad de RN-11, el pedido se rechaza y se informan **los 3 slots libres más cercanos** al pedido, en cualquier pista y sin límite de distancia, dentro de la ventana del vuelo (RN-38). |
 | RN-10 | Si dos pedidos por el mismo slot llegan al mismo tiempo, uno solo lo obtiene. El otro recibe la respuesta que le corresponda según RN-09 o RN-11. Nunca quedan dos vuelos con el mismo slot, y ninguna asignación se pierde. |
@@ -121,7 +121,7 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 
 | ID | Regla |
 |---|---|
-| RN-11 | **Los arribos tienen prioridad sobre los despegues.** Si un arribo pide un slot ocupado por un despegue, el arribo se queda con el slot y el despegue lo pierde. |
+| RN-11 | **Los arribos tienen prioridad sobre los despegues.** Si un arribo pide un slot ocupado por un despegue y otra pista abierta está libre en ese mismo bloque, el arribo va a esa otra pista y el despegue conserva su slot. Si no hay ninguna libre, el arribo se queda con el slot y el despegue lo pierde. |
 | RN-12 | El despegue que pierde su slot por RN-11 pasa a demorado. |
 | RN-13 | La prioridad vale solo de arribo sobre despegue. Entre dos arribos, o entre dos despegues, el slot es del que lo obtuvo primero. |
 | RN-14 | Un despegue nunca le quita el slot a otro vuelo. |
@@ -238,8 +238,9 @@ Cada criterio indica la regla que comprueba.
 
 | ID | Regla | Criterio |
 |---|---|---|
-| CA-07 | RN-11, RN-12 | Dado un slot ocupado por un despegue programado, cuando un arribo pide ese slot, entonces el arribo queda "Programado" con el slot y el despegue pasa a "Demorado" sin slot. |
-| CA-08 | RN-10, RN-11 | Dados un arribo y un despegue que piden el mismo slot libre al mismo tiempo, entonces el slot termina asignado al arribo, y el despegue queda rechazado o demorado, pero nunca los dos con el slot. |
+| CA-07 | RN-11, RN-12 | Dado un slot ocupado por un despegue programado y ninguna otra pista libre a esa hora, cuando un arribo pide ese slot, entonces el arribo queda "Programado" con el slot y el despegue pasa a "Demorado" sin slot. |
+| CA-50 | RN-11 | Dado un slot de 05-23 a las 10:00 ocupado por un despegue y la 18-36 libre a las 10:00, cuando un arribo pide el de 05-23, entonces el arribo queda "Programado" en la 18-36 a las 10:00 y el despegue sigue "Programado" con su slot. |
+| CA-08 | RN-10, RN-11 | Dados un arribo y un despegue que piden el mismo slot libre al mismo tiempo, entonces el arribo termina con un slot a esa hora (el pedido o, si estaba libre, el de otra pista) y nunca quedan dos vuelos con el mismo slot. Sin otra pista libre, el slot termina siendo del arribo y el despegue queda rechazado o demorado. |
 | CA-09 | RN-12 | Dado un despegue que perdió su slot ante un arribo, entonces el tablero lo muestra como "Demorado". |
 
 ### Cierre de pistas
@@ -359,3 +360,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.15 | 10/12/2026 | Incorpora la 23.20: la ventana de un vuelo demorado se cuenta desde el bloque que perdió, no desde el pedido (RN-38, CA-48). |
 | 0.16 | 10/12/2026 | Incorpora la 23.21: un cierre de pista ya no libera todos los slots de ahí en adelante, sino solo los de los vuelos que iban a operar con la pista cerrada, de a un bloque (RN-17, RN-18, CA-49). |
 | 0.17 | 10/12/2026 | Incorpora la 23.22, que reemplaza a la 23.20: la ventana de un demorado se cuenta desde el pedido, o desde su horario publicado si todavía no llegó, y no desde el bloque que perdió (RN-38, CA-48). |
+| 0.18 | 10/12/2026 | Incorpora la 23.23: un arribo que pide el slot de un despegue va a otra pista libre del mismo bloque, si la hay, y el despegue conserva su slot (RN-07, RN-11, CA-07, CA-08, CA-50). |
