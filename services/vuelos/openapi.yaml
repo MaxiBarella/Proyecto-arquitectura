@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.7.0
+  version: 0.7.1
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -185,10 +185,11 @@ paths:
         | Estado | Desde | Hasta |
         |---|---|---|
         | `pending_slot` | `scheduled_at` | `scheduled_at` + 1 hora |
-        | `delayed` | `lost_block_start`, el bloque que perdió | `lost_block_start` + 6 horas |
+        | `delayed` | Ahora, o `scheduled_at` si todavía no llegó | 6 horas después de ese momento |
 
-        Un `delayed` sin `lost_block_start` (de antes de la 23.20) cuenta desde ahora hasta
-        6 horas después. Nunca un bloque que ya empezó. Si está fuera de la ventana, o si la ventana ya pasó,
+        Un demorado nunca sale antes de su horario publicado y, si la aerolínea tarda en
+        reprogramarlo, sigue teniendo 6 horas desde que lo pide (23.22). Nunca un bloque que
+        ya empezó. Si está fuera de la ventana, o si la ventana ya pasó,
         responde `400` con `SLOT_OUT_OF_WINDOW` sin consultar a Pistas; el `detail` dice el
         rango en hora de Argentina. A Pistas se le pasa la ventana como `not_before` y
         `not_after`, así los libres que sugiere caen adentro. Con el slot asignado, el
@@ -514,8 +515,9 @@ components:
         lost_block_start:
           description: |
             En UTC, solo si el vuelo está `delayed`: el comienzo del bloque que perdió, por un
-            arribo con prioridad (RN-12) o un cierre de pista (RN-17). Su ventana para pedir
-            otro slot se cuenta desde ahí (RN-38, 23.20). `null` en los demás estados.
+            arribo con prioridad (RN-12) o un cierre de pista (RN-17). Es informativo: la
+            ventana para pedir otro slot ya no se cuenta desde ahí (23.22). `null` en los
+            demás estados.
           oneOf:
             - type: string
               format: date-time

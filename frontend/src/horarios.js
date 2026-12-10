@@ -46,22 +46,15 @@ export function aUTC(fecha, hora) {
 const QUINCE_MINUTOS = 15 * 60 * 1000;
 const UNA_HORA = 60 * 60 * 1000;
 
-// Los bloques que se pueden pedir para un vuelo, como Vuelos los controla (23.18, 23.19, 23.20):
-// pendiente de slot, desde su horario publicado hasta una hora después; demorado, desde el
-// bloque que perdió (lost_block_start) hasta seis horas después, o desde ahora si no lo trae.
-// Nunca un bloque que ya empezó. Devuelve el primero y el último (instantes en milisegundos), o
-// null si ya no se puede pedir ninguno.
+// Los bloques que se pueden pedir para un vuelo, como Vuelos los controla (23.18, 23.19, 23.22):
+// pendiente de slot, desde su horario publicado hasta una hora después; demorado, desde ahora o
+// desde su horario publicado si todavía no llegó, hasta seis horas después de eso. Nunca un
+// bloque que ya empezó. Devuelve el primero y el último (instantes en milisegundos), o null si
+// ya no se puede pedir ninguno.
 export function ventanaDelSlot(vuelo, ahora = Date.now()) {
-  let desde;
-  let hasta;
-  if (vuelo.status === 'delayed') {
-    desde = vuelo.lost_block_start ? new Date(vuelo.lost_block_start).getTime() : ahora;
-    hasta = desde + 6 * UNA_HORA;
-  } else {
-    desde = new Date(vuelo.scheduled_at).getTime();
-    hasta = desde + UNA_HORA;
-  }
-  desde = Math.max(desde, ahora);
+  const horario = new Date(vuelo.scheduled_at).getTime();
+  const desde = Math.max(horario, ahora);
+  const hasta = vuelo.status === 'delayed' ? desde + 6 * UNA_HORA : horario + UNA_HORA;
   const primero = Math.ceil(desde / QUINCE_MINUTOS) * QUINCE_MINUTOS;
   const ultimo = Math.floor(hasta / QUINCE_MINUTOS) * QUINCE_MINUTOS;
   return primero <= ultimo ? { primero, ultimo } : null;
