@@ -512,6 +512,15 @@ code {
   font-size: 0.9rem;
 }
 
+/* Un dato que se muestra en un formulario pero no se elige, como la fecha al pedir slot. */
+.valor-fijo {
+  display: flex;
+  align-items: center;
+  min-height: var(--alto-control);
+  font-weight: 600;
+  color: var(--texto);
+}
+
 /* Un campo con un texto fijo adelante, como el código de la aerolínea en el número de vuelo. */
 .con-prefijo {
   display: flex;

@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
+import { AMBITOS, CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, bloqueMasCercano, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -322,13 +322,15 @@ function PedirSlot({ vuelo, alAsignar }) {
   const inicial = vuelo.scheduled_at;
   const [pista, setPista] = useState(PISTAS[0]);
   const [otraPista, setOtraPista] = useState('');
-  const [fecha, setFecha] = useState(new Date(inicial).toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Cordoba' }));
   // Arranca en el bloque del horario publicado, que es el que se pide casi siempre.
   const [hora, setHora] = useState(() => bloqueDe(inicial)[0]);
   const [minutos, setMinutos] = useState(() => bloqueDe(inicial)[1]);
   const [error, setError] = useState(null);
   const [libres, setLibres] = useState([]);
   const [enviando, setEnviando] = useState(false);
+  // La fecha no se elige: se calcula como la que deja el bloque más cerca del horario del
+  // vuelo, y se muestra (23.16).
+  const bloque = bloqueMasCercano(inicial, `${hora}:${minutos}`);
 
   async function pedirSlot(slot) {
     setError(null);
@@ -350,7 +352,7 @@ function PedirSlot({ vuelo, alAsignar }) {
       className="formulario"
       onSubmit={(e) => {
         e.preventDefault();
-        pedirSlot({ runway_id: (pista === OTRA ? otraPista : pista).trim(), block_start: aUTC(fecha, `${hora}:${minutos}`) });
+        pedirSlot({ runway_id: (pista === OTRA ? otraPista : pista).trim(), block_start: bloque });
       }}
     >
       <div className="fila">
@@ -367,10 +369,12 @@ function PedirSlot({ vuelo, alAsignar }) {
             <input value={otraPista} onChange={(e) => setOtraPista(e.target.value)} placeholder="09-27" required size={8} autoFocus />
           </label>
         )}
-        <label className="campo">
+        <div className="campo">
           Fecha
-          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} required />
-        </label>
+          <span className="valor-fijo" title="Se calcula sola: el día que deja el bloque más cerca del horario del vuelo">
+            {fecha(bloque)}
+          </span>
+        </div>
         <CamposDeHora
           turno={turnoDe(hora)}
           hora={hora}
