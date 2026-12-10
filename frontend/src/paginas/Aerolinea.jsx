@@ -362,12 +362,12 @@ function PedirSlot({ vuelo, alAsignar }) {
     }
   }
 
+  // Solo le pasa a un vuelo pendiente: el demorado siempre tiene seis horas desde el pedido (23.22).
   if (!ventana) {
     return (
       <p className="ayuda ayuda-error">
-        Ya pasó la hora para pedir slot para este vuelo: se puede hasta{' '}
-        {vuelo.status === 'delayed' ? 'seis horas después del slot que perdió' : 'una hora después del horario publicado'}.
-        Cancelalo y publicalo de nuevo con otro horario.
+        Ya pasó la hora para pedir slot para este vuelo: se puede hasta una hora después del horario
+        publicado. Cancelalo y publicalo de nuevo con otro horario.
       </p>
     );
   }
