@@ -74,9 +74,10 @@ type PedidoDeSlot struct {
 	TipoOperacion TipoOperacion
 	PistaID       string
 	InicioBloque  time.Time
-	// NoAntesDe es el horario publicado del vuelo: los libres que se sugieren empiezan ahí o
-	// después (23.18). Cero es sin límite.
-	NoAntesDe time.Time
+	// NoAntesDe y NoDespuesDe son la ventana del vuelo: los libres que se sugieren empiezan
+	// dentro de ella (23.18, 23.19). Cero es sin límite.
+	NoAntesDe   time.Time
+	NoDespuesDe time.Time
 }
 
 // SlotLibre es un lugar que se puede pedir.

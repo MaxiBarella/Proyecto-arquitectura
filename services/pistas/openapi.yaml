@@ -50,8 +50,8 @@ paths:
           (RN-11): la respuesta trae `displaced_flight_id` y Pistas publica
           `pistas.slot.cedido`.
         - En cualquier otro caso ocupado, se rechaza con los 3 libres más cercanos
-          (RN-09). Si el pedido trae `not_before`, solo los que empiezan ahí o después
-          (23.18).
+          (RN-09). Si el pedido trae `not_before` o `not_after`, solo los que empiezan
+          entre esos dos momentos, la ventana del vuelo (23.18, 23.19).
 
         Cuando lo asigna, Pistas publica `pistas.slot.asignado` (4.12, 4.14).
 
@@ -430,9 +430,16 @@ components:
           type: string
           format: date-time
           description: |
-            Opcional. El horario publicado del vuelo, en UTC. Los libres que se sugieren
-            empiezan ahí o después (23.18). Sin él, antes o después.
+            Opcional. El comienzo de la ventana del vuelo, en UTC. Los libres que se sugieren
+            empiezan ahí o después (23.18, 23.19). Sin él, sin límite hacia atrás.
           example: '2026-10-23T14:25:00Z'
+        not_after:
+          type: string
+          format: date-time
+          description: |
+            Opcional. El final de la ventana del vuelo, en UTC. Los libres que se sugieren
+            empiezan ahí o antes (23.19). Sin él, sin límite hacia adelante.
+          example: '2026-10-23T15:25:00Z'
 
     Slot:
       type: object
@@ -577,7 +584,7 @@ components:
             - INTERNAL_ERROR
         nearest_free_slots:
           type: array
-          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido, antes o después y en cualquier pista (RN-09); con `not_before`, solo desde ahí (23.18).
+          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido, antes o después y en cualquier pista (RN-09); con `not_before` y `not_after`, solo dentro de esa ventana (23.18, 23.19).
           maxItems: 3
           items:
             $ref: '#/components/schemas/Slot'

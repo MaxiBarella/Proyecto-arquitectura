@@ -65,8 +65,10 @@ type pedidoJSON struct {
 	FlightType string `json:"flight_type"`
 	RunwayID   string `json:"runway_id"`
 	BlockStart string `json:"block_start"`
-	// NotBefore es opcional: sin él, los libres se sugieren antes o después (23.18).
+	// NotBefore y NotAfter son opcionales: sin ellos, los libres se sugieren antes o después
+	// (23.18, 23.19).
 	NotBefore string `json:"not_before"`
+	NotAfter  string `json:"not_after"`
 }
 
 type slotJSON struct {
@@ -102,10 +104,16 @@ func (h *handlers) asignar(c *gin.Context) {
 		h.responderError(c, domain.ErrDatosInvalidos{Motivo: "block_start tiene que ser una fecha RFC 3339"})
 		return
 	}
-	var noAntesDe time.Time
+	var noAntesDe, noDespuesDe time.Time
 	if p.NotBefore != "" {
 		if noAntesDe, err = time.Parse(time.RFC3339, p.NotBefore); err != nil {
 			h.responderError(c, domain.ErrDatosInvalidos{Motivo: "not_before tiene que ser una fecha RFC 3339"})
+			return
+		}
+	}
+	if p.NotAfter != "" {
+		if noDespuesDe, err = time.Parse(time.RFC3339, p.NotAfter); err != nil {
+			h.responderError(c, domain.ErrDatosInvalidos{Motivo: "not_after tiene que ser una fecha RFC 3339"})
 			return
 		}
 	}
@@ -115,6 +123,7 @@ func (h *handlers) asignar(c *gin.Context) {
 		PistaID:       p.RunwayID,
 		InicioBloque:  inicio,
 		NoAntesDe:     noAntesDe,
+		NoDespuesDe:   noDespuesDe,
 	})
 	if err != nil {
 		h.responderError(c, err)

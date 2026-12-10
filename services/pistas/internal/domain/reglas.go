@@ -58,12 +58,12 @@ func Decidir(tipoDelPedido TipoOperacion, ocupante *Slot) Decision {
 
 // SlotsLibresCercanos busca los n slots libres más cercanos al pedido, antes o después, en
 // cualquier pista abierta (RN-09). No incluye el slot pedido. Busca hasta "limite" de distancia
-// para cada lado. No sugiere los que empiezan antes de desde, el horario publicado del vuelo
-// (23.18); desde en cero es sin límite.
+// para cada lado. Solo sugiere los que empiezan entre desde y hasta, la ventana del vuelo
+// (23.18, 23.19); cualquiera de los dos en cero es sin límite de ese lado.
 //
 // Orden: primero el más cercano en el tiempo; a igual distancia, el anterior antes que el
 // posterior; en el mismo horario, las pistas por nombre.
-func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n int, limite time.Duration, desde time.Time) []SlotLibre {
+func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n int, limite time.Duration, desde, hasta time.Time) []SlotLibre {
 	abiertas := make([]Pista, 0, len(pistas))
 	for _, p := range pistas {
 		if p.Abierta {
@@ -80,7 +80,7 @@ func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n in
 	origen := pedido.InicioBloque.UTC()
 	libres := make([]SlotLibre, 0, n)
 	agregar := func(t time.Time) {
-		if t.Before(desde) {
+		if t.Before(desde) || (!hasta.IsZero() && t.After(hasta)) {
 			return
 		}
 		for _, p := range abiertas {
