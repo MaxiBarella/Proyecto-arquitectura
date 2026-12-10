@@ -68,6 +68,22 @@ func correr(log *slog.Logger) error {
 	casos := aplicacion.NuevoPistas(repo)
 	go rabbitmq.NuevoConsumidor(rabbitURL, casos.ProcesarEvento).Correr(ctx)
 
+	// Mientras una pista siga cerrada, cada minuto se liberan los slots del próximo bloque (23.21).
+	go func() {
+		revisar := time.NewTicker(time.Minute)
+		defer revisar.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-revisar.C:
+				if err := casos.LiberarProximos(ctx); err != nil {
+					log.Error("no se pudieron liberar los próximos slots", "error", err)
+				}
+			}
+		}
+	}()
+
 	// Sin GIN_MODE, Gin escribe avisos en texto que se mezclarían con los logs JSON.
 	if os.Getenv(gin.EnvGinMode) == "" {
 		gin.SetMode(gin.ReleaseMode)

@@ -162,9 +162,10 @@ func compararLibres(t *testing.T, got, esperado []SlotLibre) {
 	}
 }
 
-// Pendiente 3: pierde el slot el vuelo cuyo bloque todavía no empezó.
+// Pendiente 3 y 23.21: pierde el slot solo el próximo bloque; el que ya empezó lo conserva.
 func TestAfectadoPorCierre(t *testing.T) {
 	ahora := time.Date(2026, 11, 11, 14, 5, 0, 0, time.UTC)
+	hasta := ahora.Add(VentanaDeCierre)
 	casos := []struct {
 		inicio time.Time
 		quiere bool
@@ -172,9 +173,10 @@ func TestAfectadoPorCierre(t *testing.T) {
 		{time.Date(2026, 11, 11, 14, 0, 0, 0, time.UTC), false},  // ya empezó
 		{time.Date(2026, 11, 11, 13, 45, 0, 0, time.UTC), false}, // ya terminó
 		{time.Date(2026, 11, 11, 14, 15, 0, 0, time.UTC), true},  // el próximo
+		{time.Date(2026, 11, 11, 14, 30, 0, 0, time.UTC), false}, // el siguiente: lo conserva por ahora
 	}
 	for _, c := range casos {
-		if got := AfectadoPorCierre(Slot{InicioBloque: c.inicio}, ahora); got != c.quiere {
+		if got := AfectadoPorCierre(Slot{InicioBloque: c.inicio}, ahora, hasta); got != c.quiere {
 			t.Errorf("bloque %s: %v, se esperaba %v", c.inicio.Format("15:04"), got, c.quiere)
 		}
 	}

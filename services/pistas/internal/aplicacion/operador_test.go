@@ -34,6 +34,7 @@ func TestOperadorCierraUnaPista(t *testing.T) {
 	if !repo.pistas[1].Abierta {
 		t.Errorf("la 18-36 no tenía que cambiar: %+v", repo.pistas[1])
 	}
+	sigueCerradaALasCatorce(t, p)
 	lib := liberados(repo.eventos)
 	if len(lib) != 2 || lib["DESPEGUE"] != nil || lib["ARRIBO"] == nil || *lib["ARRIBO"] != "SAOU" {
 		t.Errorf("se esperaba liberar el despegue y desviar el arribo a SAOU: %v", lib)
@@ -201,6 +202,7 @@ func TestAlternativoNoDisponibleSeSaltea(t *testing.T) {
 	if _, err := p.CerrarPista(context.Background(), "05-23"); err != nil {
 		t.Fatal(err)
 	}
+	sigueCerradaALasCatorce(t, p)
 	if d := liberados(repo.eventos)["ARRIBO"]; d == nil || *d != "SAAR" {
 		t.Errorf("el arribo tenía que ir a SAAR: %v", d)
 	}

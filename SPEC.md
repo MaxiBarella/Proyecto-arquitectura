@@ -2,8 +2,8 @@
 
 Alcance, reglas de negocio y criterios de aceptación del sistema.
 
-- **Versión:** 0.15, para la defensa final (11/12/2026).
-- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17, 23.18, 23.19, 23.20 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
+- **Versión:** 0.16, para la defensa final (11/12/2026).
+- **De dónde sale:** de las decisiones del equipo registradas en [docs/decisiones.md](docs/decisiones.md), puntos 1, 2.1 a 2.9, 6.7, 6.18, 6.19, 14.1, 14.2, 14.4, 14.8, 14.9, 17.1, 18, 23.4, 23.9, 23.11, 23.12, 23.15, 23.17, 23.18, 23.19, 23.20, 23.21 y 27.1. Este documento las desarrolla; no agrega decisiones nuevas.
 - **Qué no cubre:** cómo se construye. Los servicios, las bases de datos y la comunicación están en `docs/ARCHITECTURE.md` y en los ADR de `docs/adr/`.
 - **Bonus:** no se toma ninguno de los bonus del enunciado (decisión 17.1).
 
@@ -132,8 +132,8 @@ Las cuentas no se registran desde el sistema: se cargan al arrancar. Hay un oper
 |---|---|
 | RN-15 | Cuando el clima informa que no se puede operar, se cierran solas todas las pistas, para arribos y para despegues. La aptitud es una sola para todo el aeropuerto. |
 | RN-16 | El operador también puede cerrar una pista a mano, por cualquier motivo. Una pista cerrada a mano no se reabre sola cuando el clima lo permite: la reabre el operador. |
-| RN-17 | Cuando se cierra una pista, los **despegues** que tienen slot en ella de ahí en adelante pierden su slot y pasan a demorado. "De ahí en adelante" son los bloques que todavía no empezaron: el vuelo cuyo bloque ya empezó conserva su slot. |
-| RN-18 | Cuando se cierra una pista, los **arribos** que tienen slot en ella de ahí en adelante, como en RN-17, pasan a desviado: aterrizan en un aeropuerto alternativo (RN-25) y dejan de ser una operación del nuestro. |
+| RN-17 | Cuando se cierra una pista, pierden su slot y pasan a demorado solo los **despegues** que iban a operar con la pista cerrada: al cerrarse, el del próximo bloque; y mientras siga cerrada, el sistema revisa cada minuto y van cayendo los siguientes, de a un bloque. Si la pista se reabre, los de más adelante conservan su slot. El vuelo cuyo bloque ya empezó conserva su slot. |
+| RN-18 | Cuando se cierra una pista, los **arribos** que iban a operar con la pista cerrada, como en RN-17, pasan a desviado: aterrizan en un aeropuerto alternativo (RN-25) y dejan de ser una operación del nuestro. |
 | RN-19 | Un vuelo demorado vuelve a quedar programado cuando la aerolínea le consigue un slot nuevo, con las mismas reglas de asignación. |
 | RN-24 | Si el servicio de clima no puede obtener los datos, las pistas no se cierran ni se reabren solas: el operador ve un aviso y decide a mano. |
 | RN-29 | Una condición climática forzada por el operador dura hasta que el operador la quita. Mientras dura, manda sobre el dato real. |
@@ -259,6 +259,7 @@ Cada criterio indica la regla que comprueba.
 | CA-25 | RN-29 | Dada una condición forzada por el operador que no permite operar, cuando el dato real sí lo permite, entonces las pistas siguen cerradas hasta que el operador quita la condición. |
 | CA-40 | RN-42 | Dada una pista cerrada por el clima y el servicio de clima con datos, cuando el operador intenta reabrirla, entonces se rechaza y la pista sigue cerrada. |
 | CA-41 | RN-17 | Dado un despegue cuyo bloque ya empezó, cuando se cierra su pista, entonces conserva su slot y sigue "Programado". |
+| CA-49 | RN-17, RN-18 | Dada una pista con vuelos a las 14:15, 14:30, 14:45 y 15:00, cuando se cierra a las 14:00 por tormenta y se reabre a las 14:30, entonces pierden el slot solo los de 14:15 y 14:30 (el despegue queda demorado y el arribo, desviado), y los de 14:45 y 15:00 siguen "Programado". |
 | CA-42 | RN-42 | Dada una pista cerrada por el operador y el servicio de clima con datos que no permiten operar, cuando el operador intenta reabrirla, entonces se rechaza y la pista sigue cerrada. |
 
 ### Estados y roles
@@ -356,3 +357,4 @@ Cuando una regla cambia, no se borra: se agrega una fila acá que dice qué camb
 | 0.13 | 4/12/2026 | Incorpora la 23.18: el slot no puede empezar antes del horario publicado, y los libres que se sugieren tampoco (RN-38, RN-09, CA-47). |
 | 0.14 | 10/12/2026 | Incorpora la 23.19: el slot tiene un límite hacia adelante (una hora después del horario publicado, o seis horas desde el pedido si el vuelo está demorado) y nunca puede ser un bloque que ya empezó (RN-38, CA-47, CA-48). |
 | 0.15 | 10/12/2026 | Incorpora la 23.20: la ventana de un vuelo demorado se cuenta desde el bloque que perdió, no desde el pedido (RN-38, CA-48). |
+| 0.16 | 10/12/2026 | Incorpora la 23.21: un cierre de pista ya no libera todos los slots de ahí en adelante, sino solo los de los vuelos que iban a operar con la pista cerrada, de a un bloque (RN-17, RN-18, CA-49). |

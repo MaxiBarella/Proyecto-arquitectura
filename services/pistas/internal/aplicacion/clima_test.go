@@ -43,6 +43,16 @@ func pistasConVuelos(t *testing.T) (*repoEnMemoria, *Pistas) {
 	return repo, p
 }
 
+// sigueCerradaALasCatorce simula la revisión de cada minuto a las 14:00 con la pista todavía
+// cerrada: cae el bloque siguiente, el del arribo de las 14:15 (23.21).
+func sigueCerradaALasCatorce(t *testing.T, p *Pistas) {
+	t.Helper()
+	p.reloj = func() time.Time { return catorce }
+	if err := p.LiberarProximos(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func liberados(eventos []domain.Evento) map[string]*string {
 	res := map[string]*string{}
 	for _, e := range eventos {
@@ -61,6 +71,7 @@ func TestClimaCierraLasPistas(t *testing.T) {
 	if err := p.ProcesarEvento(context.Background(), aptitud("m1", false)); err != nil {
 		t.Fatalf("no se esperaba error: %v", err)
 	}
+	sigueCerradaALasCatorce(t, p)
 
 	for _, pista := range repo.pistas {
 		if pista.Abierta || pista.CerradaPor != domain.CerradaPorClima {
@@ -100,6 +111,7 @@ func TestClimaDesviaAlSiguienteDisponible(t *testing.T) {
 	repo.alternativos[0].Disponible = false
 
 	_ = p.ProcesarEvento(context.Background(), aptitud("m1", false))
+	sigueCerradaALasCatorce(t, p)
 
 	if d := liberados(repo.eventos)["ARRIBO"]; d == nil || *d != "SAAR" {
 		t.Errorf("el arribo tenía que desviarse a SAAR: %v", d)

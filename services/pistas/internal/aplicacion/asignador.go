@@ -29,6 +29,13 @@ func NuevoPistas(repo ports.Repositorio) *Pistas {
 	return &Pistas{repo: repo, reloj: time.Now, nuevoID: NuevoUUID}
 }
 
+// ConReloj cambia la hora que usan los casos de uso. Es para los tests contra MySQL, que simulan
+// el paso del tiempo con una pista cerrada (23.21).
+func (a *Pistas) ConReloj(reloj func() time.Time) *Pistas {
+	a.reloj = reloj
+	return a
+}
+
 // Asignar atiende un pedido de slot de Vuelos (4.1, 4.15).
 func (a *Pistas) Asignar(ctx context.Context, p domain.PedidoDeSlot) (domain.Resultado, error) {
 	if err := domain.ValidarPedido(p); err != nil {

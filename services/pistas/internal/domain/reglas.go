@@ -103,10 +103,17 @@ func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n in
 	return libres
 }
 
-// AfectadoPorCierre indica si un slot pierde su lugar cuando se cierra su pista: los vuelos de
-// ahí en adelante (RN-17, RN-18). El vuelo cuyo bloque ya empezó lo conserva (18, pendiente 3).
-func AfectadoPorCierre(s Slot, ahora time.Time) bool {
-	return s.InicioBloque.After(ahora)
+// VentanaDeCierre es cuánto hacia adelante pierden el slot los vuelos de una pista cerrada (23.21):
+// solo el próximo bloque, el vuelo que está por salir o llegar con la pista cerrada. Mientras siga
+// cerrada, se revisa cada minuto y van cayendo los siguientes; si se reabre, los de más adelante
+// conservan su slot.
+const VentanaDeCierre = 15 * time.Minute
+
+// AfectadoPorCierre indica si un slot pierde su lugar por el cierre de su pista: los que empiezan
+// después de ahora y hasta "hasta" (RN-17, RN-18, 23.21). El vuelo cuyo bloque ya empezó lo
+// conserva (18, pendiente 3).
+func AfectadoPorCierre(s Slot, ahora, hasta time.Time) bool {
+	return s.InicioBloque.After(ahora) && !s.InicioBloque.After(hasta)
 }
 
 // DestinoDelDesvio es el alternativo al que va un arribo desviado: el primero disponible de la
