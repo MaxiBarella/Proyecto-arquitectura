@@ -198,6 +198,36 @@ func TestUpdateSavesChangeVersionAndEvents(t *testing.T) {
 	}
 }
 
+// 23.20: el bloque que perdió un despegue demorado se guarda, y se borra al asignarle otro.
+func TestUpdateSavesLostBlock(t *testing.T) {
+	r := newRepo(t)
+	f := newFlight(t, "AR", "AR1550", block)
+	if err := r.Create(ctx, f); err != nil {
+		t.Fatalf("Create: %v", err)
+	}
+	slot := domain.Slot{RunwayID: "05-23", BlockStart: block}
+	if _, err := r.Update(ctx, f.ID, func(f *domain.Flight) ([]domain.Event, error) {
+		if err := f.AssignSlot(slot, now); err != nil {
+			return nil, err
+		}
+		return nil, f.LoseSlotToArrival(now)
+	}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	got, _ := r.Get(ctx, f.ID)
+	if got.Status != domain.Delayed || !got.LostBlockStart.Equal(block) {
+		t.Errorf("tiene que quedar demorado con el bloque perdido: %+v", got)
+	}
+	if _, err := r.Update(ctx, f.ID, func(f *domain.Flight) ([]domain.Event, error) {
+		return nil, f.AssignSlot(slot, now)
+	}); err != nil {
+		t.Fatalf("Update: %v", err)
+	}
+	if got, _ := r.Get(ctx, f.ID); !got.LostBlockStart.IsZero() {
+		t.Errorf("con un slot nuevo no queda bloque perdido: %+v", got)
+	}
+}
+
 func TestUpdateSavesNothingIfTheChangeFails(t *testing.T) {
 	r := newRepo(t)
 	f := newFlight(t, "AR", "AR1550", block)

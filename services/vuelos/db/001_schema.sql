@@ -15,6 +15,9 @@ CREATE TABLE flights (
   block_start   DATETIME     NULL,
   -- Aeropuerto alternativo, solo para un arribo desviado (RN-25).
   diverted_to   CHAR(4)      NULL,
+  -- El bloque que perdió un despegue demorado (RN-12, RN-17): su ventana para pedir otro
+  -- slot se cuenta desde ahí (23.20). NULL si no perdió uno.
+  lost_block_start DATETIME  NULL,
   -- Sube con cada cambio. Va en los eventos como versión del dato (4.8).
   version       BIGINT       NOT NULL,
   created_at    DATETIME(6)  NOT NULL,

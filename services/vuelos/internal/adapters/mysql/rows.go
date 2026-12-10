@@ -21,9 +21,11 @@ type flightRow struct {
 	RunwayID     *string
 	BlockStart   *time.Time
 	DivertedTo   *string
-	Version      int64
-	CreatedAt    time.Time `gorm:"autoCreateTime:false"`
-	UpdatedAt    time.Time `gorm:"autoUpdateTime:false"`
+	// LostBlockStart es el bloque que perdió un despegue demorado (23.20), o NULL.
+	LostBlockStart *time.Time
+	Version        int64
+	CreatedAt      time.Time `gorm:"autoCreateTime:false"`
+	UpdatedAt      time.Time `gorm:"autoUpdateTime:false"`
 }
 
 func (flightRow) TableName() string { return "flights" }
@@ -69,6 +71,10 @@ func toRow(f *domain.Flight) *flightRow {
 		alternate := f.DivertedTo
 		row.DivertedTo = &alternate
 	}
+	if !f.LostBlockStart.IsZero() {
+		lost := f.LostBlockStart.UTC()
+		row.LostBlockStart = &lost
+	}
 	return row
 }
 
@@ -91,6 +97,9 @@ func (row *flightRow) toDomain() *domain.Flight {
 	}
 	if row.DivertedTo != nil {
 		f.DivertedTo = *row.DivertedTo
+	}
+	if row.LostBlockStart != nil {
+		f.LostBlockStart = row.LostBlockStart.UTC()
 	}
 	return f
 }

@@ -74,6 +74,10 @@ type Flight struct {
 	Status      Status
 	Slot        *Slot
 	DivertedTo  string
+	// LostBlockStart es el comienzo del bloque que perdió un despegue demorado, por un arribo
+	// con prioridad (RN-12) o por un cierre de pista (RN-17). Su ventana para pedir slot se
+	// cuenta desde ahí (23.20). Cero si el vuelo no perdió un slot.
+	LostBlockStart time.Time
 	// Version sube con cada cambio guardado. Los eventos la llevan como versión
 	// del dato, para que el que los recibe descarte uno viejo (4.8).
 	Version   int64
@@ -188,7 +192,7 @@ func (f *Flight) CanRequestSlot() error {
 }
 
 // Cuánto después se puede pedir un slot (23.19): un vuelo pendiente, hasta una hora después de
-// su horario publicado; uno demorado, hasta seis horas desde ahora.
+// su horario publicado; uno demorado, hasta seis horas después del bloque que perdió (23.20).
 const (
 	PendingSlotWindow = time.Hour
 	DelayedSlotWindow = 6 * time.Hour
@@ -198,14 +202,18 @@ const (
 var argentina = time.FixedZone("ART", -3*60*60)
 
 // SlotWindow es desde y hasta cuándo puede empezar el bloque que se pide para el vuelo (23.18,
-// 23.19). Pendiente de slot: desde el horario publicado hasta una hora después. Demorado: desde
-// ahora hasta seis horas después, porque su horario publicado ya no vale. Nunca desde antes de
-// ahora: un bloque que ya empezó no se puede pedir. Si desde queda después de hasta, ya no se
-// puede pedir ninguno.
+// 23.19, 23.20). Pendiente de slot: desde el horario publicado hasta una hora después.
+// Demorado: desde el bloque que perdió hasta seis horas después, porque su horario publicado ya
+// no vale; si no lo tiene guardado (un vuelo de antes de la 23.20), desde ahora. Nunca desde
+// antes de ahora: un bloque que ya empezó no se puede pedir. Si desde queda después de hasta,
+// ya no se puede pedir ninguno.
 func (f *Flight) SlotWindow(now time.Time) (from, to time.Time) {
-	if f.Status == Delayed {
+	switch {
+	case f.Status == Delayed && !f.LostBlockStart.IsZero():
+		from, to = f.LostBlockStart, f.LostBlockStart.Add(DelayedSlotWindow)
+	case f.Status == Delayed:
 		from, to = now, now.Add(DelayedSlotWindow)
-	} else {
+	default:
 		from, to = f.ScheduledAt, f.ScheduledAt.Add(PendingSlotWindow)
 	}
 	if from.Before(now) {
@@ -227,12 +235,22 @@ func (f *Flight) CheckSlotWindow(s Slot, now time.Time) error {
 	return nil
 }
 
+// loseSlot saca el slot de un despegue que pasa a demorado y se guarda su bloque, desde el que
+// se cuenta la ventana para pedir otro (23.20).
+func (f *Flight) loseSlot() {
+	if f.Slot != nil {
+		f.LostBlockStart = f.Slot.BlockStart.UTC()
+	}
+	f.Slot = nil
+}
+
 // AssignSlot aplica el evento "slot asignado": el vuelo queda programado (RN-08, RN-19).
 func (f *Flight) AssignSlot(s Slot, now time.Time) error {
 	if err := f.moveTo(Scheduled, now); err != nil {
 		return err
 	}
 	f.Slot = &Slot{RunwayID: s.RunwayID, BlockStart: s.BlockStart.UTC()}
+	f.LostBlockStart = time.Time{}
 	return nil
 }
 
@@ -245,7 +263,7 @@ func (f *Flight) LoseSlotToArrival(now time.Time) error {
 	if err := f.moveTo(Delayed, now); err != nil {
 		return err
 	}
-	f.Slot = nil
+	f.loseSlot()
 	return nil
 }
 
@@ -257,7 +275,7 @@ func (f *Flight) ReleaseByClosure(alternate string, now time.Time) error {
 		if err := f.moveTo(Delayed, now); err != nil {
 			return err
 		}
-		f.Slot = nil
+		f.loseSlot()
 		return nil
 	}
 	if !icaoPattern.MatchString(alternate) {
