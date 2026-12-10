@@ -55,7 +55,7 @@ func (a *Pistas) AltaDePista(ctx context.Context, id string) (domain.Pista, erro
 }
 
 // CerrarPista cierra una pista a mano (F-10, RN-16). Usa el mismo cierre que el clima: libera los
-// slots de ahí en adelante y guarda los eventos en la misma transacción (ADR-004). Si la había
+// slots del próximo bloque (23.21) y guarda los eventos en la misma transacción (ADR-004). Si la había
 // cerrado el clima, pasa a cerrada por el operador, así no se reabre sola (23.5). Si ya la había
 // cerrado el operador, no cambia nada.
 func (a *Pistas) CerrarPista(ctx context.Context, id string) (domain.Pista, error) {

@@ -61,8 +61,10 @@ Pistas guarda lo último que dijo Clima y no le consulta nada al asignar (4.2).
 
 | Evento | Qué hace |
 |---|---|
-| `clima.aptitud.cambio` con `operable: false` | Cierra todas las pistas abiertas por el clima (RN-15). De cada una libera los slots cuyo bloque todavía no empezó (pendiente 3): el despegue queda demorado (RN-17) y el arribo se desvía al primer alternativo disponible (RN-18, RN-25). Publica `pista.cerrada` por pista y `slot.liberado_por_cierre` por vuelo. |
+| `clima.aptitud.cambio` con `operable: false` | Cierra todas las pistas abiertas por el clima (RN-15). De cada una libera los slots del próximo bloque; el que ya empezó lo conserva (23.21, pendiente 3): el despegue queda demorado (RN-17) y el arribo se desvía al primer alternativo disponible (RN-18, RN-25). Publica `pista.cerrada` por pista y `slot.liberado_por_cierre` por vuelo. |
 | `clima.aptitud.cambio` con `operable: true` | Reabre solo las pistas que cerró el clima; las que cerró el operador siguen cerradas (RN-16). Publica `pista.reabierta`. |
 | `clima.sin_datos` | Guarda que Clima no tiene datos. Las pistas no se cierran ni se reabren solas hasta que vuelva un "aptitud cambió" (RN-24). |
 
 Todo eso pasa en una sola transacción, con los eventos en el outbox: si algo falla, no se cierra nada y el mensaje se reintenta.
+
+Mientras una pista siga cerrada, por el clima o por el operador, Pistas revisa cada minuto (`LiberarProximos`, que arranca en `cmd/api/main.go`) y libera los slots del bloque siguiente, con la misma transacción y los mismos eventos que el cierre. Si la pista se reabre antes, los vuelos de más adelante conservan su slot (23.21, RN-17, RN-18).

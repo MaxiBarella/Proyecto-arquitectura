@@ -117,8 +117,8 @@ func AfectadoPorCierre(s Slot, ahora, hasta time.Time) bool {
 }
 
 // DestinoDelDesvio es el alternativo al que va un arribo desviado: el primero disponible de la
-// lista, que viene ordenada por distancia (RN-25, RN-26). Si ninguno está disponible, va al primero
-// de la lista: el sistema asume que siempre hay uno (18, pendiente 16).
+// lista, que viene ordenada por distancia (RN-25, RN-26). Desde la 23.9 siempre hay uno; si igual
+// no hubiera ninguno disponible, va al primero de la lista.
 func DestinoDelDesvio(alternativos []Alternativo) string {
 	for _, a := range alternativos {
 		if a.Disponible {
