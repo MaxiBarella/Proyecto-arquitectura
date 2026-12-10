@@ -103,6 +103,13 @@ func SlotsLibresCercanos(pedido SlotLibre, pistas []Pista, ocupados []Slot, n in
 	return libres
 }
 
+// PrimerBloqueDespuesDe es el primer bloque que empieza estrictamente después de t (23.23): para
+// una ventana que termina a las 7:00, el de las 7:15; para una que termina a las 12:55, el de las
+// 13:00.
+func PrimerBloqueDespuesDe(t time.Time) time.Time {
+	return t.UTC().Truncate(DuracionBloque).Add(DuracionBloque)
+}
+
 // VentanaDeCierre es cuánto hacia adelante pierden el slot los vuelos de una pista cerrada (23.21):
 // solo el próximo bloque, el vuelo que está por salir o llegar con la pista cerrada. Mientras siga
 // cerrada, se revisa cada minuto y van cayendo los siguientes; si se reabre, los de más adelante

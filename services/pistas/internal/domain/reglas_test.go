@@ -163,6 +163,21 @@ func compararLibres(t *testing.T, got, esperado []SlotLibre) {
 }
 
 // Pendiente 3 y 23.21: pierde el slot solo el próximo bloque; el que ya empezó lo conserva.
+// 23.23: el primer bloque que empieza estrictamente después del final de la ventana.
+func TestPrimerBloqueDespuesDe(t *testing.T) {
+	casos := map[string]string{
+		"2026-10-23T10:00:00Z": "2026-10-23T10:15:00Z", // ventana de un vuelo de las 6:00 (hora de Argentina)
+		"2026-10-23T15:55:00Z": "2026-10-23T16:00:00Z", // de un vuelo publicado a las 11:55
+		"2026-10-23T23:45:00Z": "2026-10-24T00:00:00Z",
+	}
+	for fin, esperado := range casos {
+		t0, _ := time.Parse(time.RFC3339, fin)
+		if got := PrimerBloqueDespuesDe(t0).Format(time.RFC3339); got != esperado {
+			t.Errorf("después de %s: se esperaba %s, vino %s", fin, esperado, got)
+		}
+	}
+}
+
 func TestAfectadoPorCierre(t *testing.T) {
 	ahora := time.Date(2026, 11, 11, 14, 5, 0, 0, time.UTC)
 	hasta := ahora.Add(VentanaDeCierre)

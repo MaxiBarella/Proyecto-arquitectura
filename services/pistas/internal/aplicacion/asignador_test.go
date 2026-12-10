@@ -3,6 +3,7 @@ package aplicacion
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -332,6 +333,87 @@ func TestDespegueRechazadoConLibresCercanos(t *testing.T) {
 	}
 	if repo.slots[0].VueloID != "AR1000" {
 		t.Fatalf("el slot tiene que seguir con su vuelo original")
+	}
+}
+
+// ventanaDeUnaHora es el pedido de un vuelo publicado a las 14:00 (hora de Argentina), que puede
+// pedir de las 14:00 a las 15:00 (RN-38).
+func ventanaDeUnaHora(vuelo string, tipo domain.TipoOperacion) domain.PedidoDeSlot {
+	p := pedido(vuelo, tipo, "05-23", catorce)
+	p.NoAntesDe, p.NoDespuesDe = catorce, catorce.Add(time.Hour)
+	return p
+}
+
+// ocuparVentana llena con arribos los 10 slots de las 14:00 a las 15:00, en las dos pistas, salvo
+// los que se indiquen.
+func ocuparVentana(t *testing.T, p *Pistas, salvo ...domain.SlotLibre) {
+	t.Helper()
+	n := 0
+	for inicio := catorce; !inicio.After(catorce.Add(time.Hour)); inicio = inicio.Add(domain.DuracionBloque) {
+		for _, pista := range []string{"05-23", "18-36"} {
+			libre := false
+			for _, s := range salvo {
+				libre = libre || (s.PistaID == pista && s.InicioBloque.Equal(inicio))
+			}
+			if libre {
+				continue
+			}
+			n++
+			if _, err := p.Asignar(context.Background(), pedido(fmt.Sprintf("AR%d", n), domain.Arribo, pista, inicio)); err != nil {
+				t.Fatalf("no se pudo ocupar %s %s: %v", pista, inicio, err)
+			}
+		}
+	}
+}
+
+// RN-09, 23.23: si en la ventana del vuelo no queda ningún libre, se informan los primeros de
+// después, empezando por el primer bloque posterior a la ventana.
+func TestVentanaLlenaInformaLosLibresDeDespues(t *testing.T) {
+	p := NuevoPistas(nuevoRepo())
+	ocuparVentana(t, p)
+	// El primero de después en la 05-23 también está ocupado: no se sugiere.
+	_, _ = p.Asignar(context.Background(), pedido("AR99", domain.Arribo, "05-23", catorce.Add(75*time.Minute)))
+
+	_, err := p.Asignar(context.Background(), ventanaDeUnaHora("LA2000", domain.Despegue))
+	var ocupado domain.ErrSlotOcupado
+	if !errors.As(err, &ocupado) {
+		t.Fatalf("se esperaba ErrSlotOcupado, vino %v", err)
+	}
+	if len(ocupado.Libres) != 0 {
+		t.Fatalf("en la ventana no hay libres, vinieron %v", ocupado.Libres)
+	}
+	quince15, quince30 := catorce.Add(75*time.Minute), catorce.Add(90*time.Minute)
+	esperados := []domain.SlotLibre{
+		{PistaID: "18-36", InicioBloque: quince15},
+		{PistaID: "05-23", InicioBloque: quince30},
+		{PistaID: "18-36", InicioBloque: quince30},
+	}
+	if len(ocupado.Posteriores) != len(esperados) {
+		t.Fatalf("se esperaban %v, vinieron %v", esperados, ocupado.Posteriores)
+	}
+	for i, e := range esperados {
+		if l := ocupado.Posteriores[i]; l.PistaID != e.PistaID || !l.InicioBloque.Equal(e.InicioBloque) {
+			t.Fatalf("posterior %d: se esperaba %+v, vino %+v", i, e, l)
+		}
+	}
+}
+
+// 23.23: si en la ventana queda aunque sea un libre, se sugiere ese y no los de después.
+func TestVentanaConUnLibreNoInformaLosDeDespues(t *testing.T) {
+	p := NuevoPistas(nuevoRepo())
+	ultimo := domain.SlotLibre{PistaID: "18-36", InicioBloque: catorce.Add(time.Hour)}
+	ocuparVentana(t, p, ultimo)
+
+	_, err := p.Asignar(context.Background(), ventanaDeUnaHora("LA2000", domain.Despegue))
+	var ocupado domain.ErrSlotOcupado
+	if !errors.As(err, &ocupado) {
+		t.Fatalf("se esperaba ErrSlotOcupado, vino %v", err)
+	}
+	if len(ocupado.Libres) != 1 || ocupado.Libres[0] != ultimo {
+		t.Fatalf("se esperaba solo %+v, vinieron %v", ultimo, ocupado.Libres)
+	}
+	if len(ocupado.Posteriores) != 0 {
+		t.Fatalf("no se esperaban libres de después, vinieron %v", ocupado.Posteriores)
 	}
 }
 

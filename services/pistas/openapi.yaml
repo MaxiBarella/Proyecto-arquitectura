@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Pistas API
-  version: 0.7.1
+  version: 0.8.0
   summary: Asignación de slots de pista y administración de las pistas.
   description: |
     API del servicio Pistas. Tiene dos partes:
@@ -51,7 +51,9 @@ paths:
           `pistas.slot.cedido`.
         - En cualquier otro caso ocupado, se rechaza con los 3 libres más cercanos
           (RN-09). Si el pedido trae `not_before` o `not_after`, solo los que empiezan
-          entre esos dos momentos, la ventana del vuelo (23.18, 23.19).
+          entre esos dos momentos, la ventana del vuelo (23.18, 23.19). Si en la ventana
+          no queda ninguno libre, `later_free_slots` trae los 3 primeros que empiezan
+          después de `not_after` (23.23).
 
         Cuando lo asigna, Pistas publica `pistas.slot.asignado` (4.12, 4.14).
 
@@ -439,7 +441,8 @@ components:
           format: date-time
           description: |
             Opcional. El final de la ventana del vuelo, en UTC. Los libres que se sugieren
-            empiezan ahí o antes (23.19). Sin él, sin límite hacia adelante.
+            empiezan ahí o antes (23.19). Sin él, sin límite hacia adelante. Si en la
+            ventana no queda ninguno, los de `later_free_slots` empiezan después (23.23).
           example: '2026-10-23T15:25:00Z'
 
     Slot:
@@ -585,7 +588,13 @@ components:
             - INTERNAL_ERROR
         nearest_free_slots:
           type: array
-          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido, antes o después y en cualquier pista (RN-09); con `not_before` y `not_after`, solo dentro de esa ventana (23.18, 23.19).
+          description: Solo en `SLOT_TAKEN`. Los 3 slots libres más cercanos al pedido, antes o después y en cualquier pista (RN-09); con `not_before` y `not_after`, solo dentro de esa ventana (23.18, 23.19). No va si no hay ninguno.
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Slot'
+        later_free_slots:
+          type: array
+          description: Solo en `SLOT_TAKEN`, con `not_after` y sin ningún libre en la ventana. Los 3 primeros slots libres que empiezan después de `not_after`, en cualquier pista, del más temprano al más tardío (23.23). No se pueden pedir para este vuelo; sirven para que la aerolínea lo publique de nuevo con ese horario (RN-28).
           maxItems: 3
           items:
             $ref: '#/components/schemas/Slot'

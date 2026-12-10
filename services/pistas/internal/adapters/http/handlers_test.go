@@ -124,6 +124,24 @@ func TestSlotOcupadoTraeLosLibres(t *testing.T) {
 	}
 }
 
+// 23.23: los libres de después de la ventana van aparte, en later_free_slots.
+func TestSlotOcupadoTraeLosLibresDeDespues(t *testing.T) {
+	despues := domain.SlotLibre{PistaID: "05-23", InicioBloque: time.Date(2026, 10, 23, 15, 15, 0, 0, time.UTC)}
+	_, cuerpo := pedir(t, &casosDePrueba{err: domain.ErrSlotOcupado{Posteriores: []domain.SlotLibre{despues}}}, cuerpoValido, nil)
+
+	if _, hay := cuerpo["nearest_free_slots"]; hay {
+		t.Fatalf("sin libres en la ventana, nearest_free_slots no va: %v", cuerpo)
+	}
+	posteriores, _ := cuerpo["later_free_slots"].([]any)
+	if len(posteriores) != 1 {
+		t.Fatalf("se esperaba un libre de después, vino %v", cuerpo)
+	}
+	primero := posteriores[0].(map[string]any)
+	if primero["runway_id"] != "05-23" || primero["block_start"] != "2026-10-23T15:15:00Z" {
+		t.Fatalf("vino %v", primero)
+	}
+}
+
 // 4.15: responde 200 tanto al asignar como al repetir; displaced_flight_id va siempre, null si no hubo.
 func TestAsignadoYRepetido(t *testing.T) {
 	slot := domain.Slot{ID: 7, PistaID: "05-23", VueloID: "AR1550", TipoOperacion: domain.Arribo,
