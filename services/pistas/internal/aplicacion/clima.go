@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/MaxiBarella/Proyecto-arquitectura/services/pistas/internal/domain"
 	"github.com/MaxiBarella/Proyecto-arquitectura/services/pistas/internal/ports"
@@ -95,8 +96,9 @@ func (a *Pistas) cerrarPorClima(ctx context.Context, tx ports.Transaccion) error
 	return nil
 }
 
-// cerrar cierra una pista y libera los slots de ahí en adelante: el despegue queda demorado (RN-17,
-// CA-12) y el arribo, desviado al primer alternativo disponible (RN-18, RN-25, CA-13).
+// cerrar cierra una pista y libera los slots del próximo bloque (23.20): el despegue queda demorado
+// (RN-17, CA-12) y el arribo, desviado al primer alternativo disponible (RN-18, RN-25, CA-13). Los
+// de más adelante los libera LiberarProximos, si la pista sigue cerrada cuando les toca.
 func (a *Pistas) cerrar(ctx context.Context, tx ports.Transaccion, p domain.Pista, motivo domain.MotivoCierre, alternativos []domain.Alternativo) error {
 	p.Abierta, p.CerradaPor = false, motivo
 	if err := tx.GuardarPista(ctx, p); err != nil {
@@ -106,15 +108,25 @@ func (a *Pistas) cerrar(ctx context.Context, tx ports.Transaccion, p domain.Pist
 		domain.DatosPista{PistaID: p.ID, Motivo: motivo})); err != nil {
 		return err
 	}
-
-	slots, err := tx.SlotsDePista(ctx, p.ID)
+	ahora := a.reloj()
+	liberados, err := a.liberar(ctx, tx, p, ahora, ahora.Add(domain.VentanaDeCierre), alternativos)
 	if err != nil {
 		return err
 	}
-	ahora := a.reloj()
+	slog.InfoContext(ctx, "pista cerrada", "runway_id", p.ID, "reason", motivo, "slots_liberados", liberados)
+	return nil
+}
+
+// liberar saca de la pista los slots que empiezan después de ahora y hasta "hasta", y guarda un
+// evento por cada uno, en la misma transacción (ADR-004).
+func (a *Pistas) liberar(ctx context.Context, tx ports.Transaccion, p domain.Pista, ahora, hasta time.Time, alternativos []domain.Alternativo) (int, error) {
+	slots, err := tx.SlotsDePista(ctx, p.ID)
+	if err != nil {
+		return 0, err
+	}
 	liberados := 0
 	for _, s := range slots {
-		if !domain.AfectadoPorCierre(s, ahora) {
+		if !domain.AfectadoPorCierre(s, ahora, hasta) {
 			continue
 		}
 		var desvio *string
@@ -123,7 +135,7 @@ func (a *Pistas) cerrar(ctx context.Context, tx ports.Transaccion, p domain.Pist
 			desvio = &destino
 		}
 		if err := tx.Liberar(ctx, s.ID); err != nil {
-			return err
+			return liberados, err
 		}
 		if err := tx.GuardarEvento(ctx, a.evento(ctx, domain.EventoSlotLiberado, domain.DatosSlotLiberado{
 			VueloID:      s.VueloID,
@@ -131,12 +143,44 @@ func (a *Pistas) cerrar(ctx context.Context, tx ports.Transaccion, p domain.Pist
 			InicioBloque: s.InicioBloque.UTC(),
 			DesviadoA:    desvio,
 		})); err != nil {
-			return err
+			return liberados, err
 		}
 		liberados++
 	}
-	slog.InfoContext(ctx, "pista cerrada", "runway_id", p.ID, "reason", motivo, "slots_liberados", liberados)
-	return nil
+	return liberados, nil
+}
+
+// LiberarProximos corre cada minuto (23.20). En cada pista que sigue cerrada, libera los slots del
+// próximo bloque, como al cerrarse. Así solo pierden el slot los vuelos que de verdad iban a salir
+// o llegar con la pista cerrada; si se reabre antes, los de más adelante lo conservan. Repetirlo
+// no cambia nada: un slot liberado ya no está.
+func (a *Pistas) LiberarProximos(ctx context.Context) error {
+	return a.conReintentos(ctx, func(ctx context.Context, tx ports.Transaccion) error {
+		pistas, err := tx.PistasConBloqueo(ctx)
+		if err != nil {
+			return err
+		}
+		ahora := a.reloj()
+		var alternativos []domain.Alternativo
+		for _, p := range pistas {
+			if p.Abierta {
+				continue
+			}
+			if alternativos == nil {
+				if alternativos, err = tx.Alternativos(ctx); err != nil {
+					return err
+				}
+			}
+			liberados, err := a.liberar(ctx, tx, p, ahora, ahora.Add(domain.VentanaDeCierre), alternativos)
+			if err != nil {
+				return err
+			}
+			if liberados > 0 {
+				slog.InfoContext(ctx, "pista sigue cerrada: se liberan los próximos slots", "runway_id", p.ID, "slots_liberados", liberados)
+			}
+		}
+		return nil
+	})
 }
 
 // reabrirPorClima reabre solo las pistas que cerró el clima. Una cerrada por el operador sigue

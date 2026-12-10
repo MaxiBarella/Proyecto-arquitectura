@@ -206,7 +206,8 @@ func pendientesPorTipo(t *testing.T, repo *Repositorio) map[string][]ports.Event
 // slots con sus eventos en el outbox, y al mejorar reabre solo las que cerró él.
 func TestCierrePorClimaContraMySQL(t *testing.T) {
 	repo := levantarBase(t)
-	pistas := aplicacion.NuevoPistas(repo)
+	// Un minuto antes del bloque: el cierre alcanza al próximo bloque (23.20).
+	pistas := aplicacion.NuevoPistas(repo).ConReloj(func() time.Time { return manana.Add(-time.Minute) })
 	ctx := context.Background()
 	for _, p := range []domain.PedidoDeSlot{
 		{VueloID: "D01", TipoOperacion: domain.Despegue, PistaID: "05-23", InicioBloque: manana},
@@ -268,7 +269,8 @@ func TestCierrePorClimaContraMySQL(t *testing.T) {
 // pista cerrada, y cada vuelo que lo había conseguido recibe su "slot liberado".
 func TestCierreConPedidosSimultaneos(t *testing.T) {
 	repo := levantarBase(t)
-	pistas := aplicacion.NuevoPistas(repo)
+	ahora := manana.Add(-time.Minute)
+	pistas := aplicacion.NuevoPistas(repo).ConReloj(func() time.Time { return ahora })
 	ctx := context.Background()
 	const n = 20
 
@@ -305,6 +307,13 @@ func TestCierreConPedidosSimultaneos(t *testing.T) {
 	}()
 	wg.Wait()
 
+	// 23.20: la tormenta sigue. Un minuto antes de cada bloque, la revisión libera el que viene.
+	for k := 1; k < n; k++ {
+		ahora = manana.Add(time.Duration(k)*domain.DuracionBloque - time.Minute)
+		if err := pistas.LiberarProximos(ctx); err != nil {
+			t.Fatalf("revisión del bloque %d: %v", k, err)
+		}
+	}
 	if ocupados, _ := repo.SlotsOcupados(ctx, manana, manana.Add(n*domain.DuracionBloque)); len(ocupados) != 0 {
 		t.Fatalf("quedaron slots ocupados en pistas cerradas: %+v", ocupados)
 	}
@@ -322,7 +331,7 @@ func TestCierreConPedidosSimultaneos(t *testing.T) {
 // F-09, F-10, F-11, F-20 y RN-42 contra MySQL: las operaciones del operador (23.2).
 func TestOperadorContraMySQL(t *testing.T) {
 	repo := levantarBase(t)
-	pistas := aplicacion.NuevoPistas(repo)
+	pistas := aplicacion.NuevoPistas(repo).ConReloj(func() time.Time { return manana.Add(-time.Minute) })
 	ctx := context.Background()
 
 	if _, err := pistas.AltaDePista(ctx, "09-27"); err != nil {
