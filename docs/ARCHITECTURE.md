@@ -157,10 +157,11 @@ Son consecuencias de lo que se eligió. El equipo las aceptó a sabiendas, y cad
 | Cada instancia de Vuelos tiene su propio circuit breaker: una puede estar abierta y la otra no. | No hace falta coordinarlos para el alcance del práctico. | 13.1, ADR-012 |
 | Si Solr estuvo caído, el índice queda desfasado hasta que alguien corre la reconstrucción. | Solo afecta al tablero; publicar vuelos y pedir slots siguen andando. | ADR-006 |
 | Si se vence una entrada muy pedida de la caché, varios pedidos a la vez van a Solr (cache stampede), y al arrancar la caché está vacía. | Con 60 segundos de vigencia y un solo tablero, la carga extra es chica. | ADR-007 |
-| Si no hay ningún aeropuerto alternativo disponible, el arribo se desvía igual al primero de la lista. | El SPEC asume que siempre hay uno disponible. | 18 (pendiente 16) |
+| Nunca quedan todos los aeropuertos alternativos no disponibles: si el operador marca el último, San Luis vuelve a estar disponible y los arribos se desvían ahí. | El sistema necesita siempre un alternativo, y San Luis es el más cercano. | 23.9, RN-25 |
 | La copia de Clima en Render se duerme sin uso: el primer pedido tarda cerca de un minuto y puede traer un `503`. | Es el plan gratuito. Está avisado en la guía del contrato. | 9.4, ADR-015 |
 | NGINX se entera de que una instancia de Vuelos cayó cuando le falla un pedido. Si está colgada, ese pedido espera 10 segundos. | La verificación activa es de la versión paga de NGINX. | 12.2, 12.4, 12.5, ADR-012 |
-| Si una instancia no responde un `POST`, NGINX no lo reintenta en la otra: la aerolínea recibe un error. Lo mismo si NGINX deja de esperar a los 10 segundos. Publicar el vuelo de nuevo puede dejarlo duplicado. | NGINX no sabe si el pedido se aplicó. Pedir un slot es idempotente; publicar no. Evitarlo con una restricción única queda como mejora. | 12.8, ADR-012 |
+| Si una instancia no responde un `POST`, NGINX no lo reintenta en la otra: la aerolínea recibe un error. Lo mismo si NGINX deja de esperar a los 10 segundos. Si el vuelo se había publicado, publicarlo de nuevo responde `409 FLIGHT_NUMBER_TAKEN`. | NGINX no sabe si el pedido se aplicó. Pedir un slot es idempotente, y publicar no duplica desde la 23.12. | 12.8, 23.12, ADR-012 |
+| Con una pista cerrada, Pistas libera cada minuto los slots del próximo bloque. Si Pistas está caída cuando empieza un bloque, ese vuelo conserva su slot aunque la pista siga cerrada. | Es el costo de liberar de a un bloque, para no demorar vuelos que no se ven comprometidos si la pista se reabre. | 23.21, RN-17, ADR-004 |
 
 **Seguridad**
 

@@ -19,8 +19,8 @@ func eventosDe(repo *repoEnMemoria, tipo string) []domain.Evento {
 	return res
 }
 
-// F-10, RN-16, CA-11: el operador cierra una pista a mano; sus vuelos de ahí en adelante pierden
-// el slot como con el clima, y la otra pista no cambia.
+// F-10, RN-16, CA-11: el operador cierra una pista a mano; sus vuelos pierden el slot como con el
+// clima, de a un bloque (23.21), y la otra pista no cambia.
 func TestOperadorCierraUnaPista(t *testing.T) {
 	repo, p := pistasConVuelos(t)
 

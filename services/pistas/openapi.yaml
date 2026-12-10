@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Pistas API
-  version: 0.7.0
+  version: 0.7.1
   summary: Asignación de slots de pista y administración de las pistas.
   description: |
     API del servicio Pistas. Tiene dos partes:
@@ -179,9 +179,10 @@ paths:
         Cierra la pista con `closed_reason: operator`. Una pista cerrada a mano no se
         reabre sola cuando el clima lo permite: la reabre el operador (RN-16, CA-24).
 
-        Al cerrarla, los vuelos con slot en ella de ahí en adelante lo pierden: los
-        despegues quedan demorados (RN-17) y los arribos, desviados (RN-18). Pistas
-        publica `pistas.pista.cerrada` y un `pistas.slot.liberado` por cada vuelo (4.12).
+        Al cerrarla, pierden el slot los vuelos del próximo bloque, y mientras siga
+        cerrada Pistas libera cada minuto los del bloque siguiente (23.21): los despegues
+        quedan demorados (RN-17) y los arribos, desviados (RN-18). Pistas publica
+        `pistas.pista.cerrada` y un `pistas.slot.liberado_por_cierre` por cada vuelo (4.12).
 
         - Si la pista estaba cerrada por el clima, pasa a cerrada por el operador: así no
           se reabre sola cuando el clima mejore (RN-16).
