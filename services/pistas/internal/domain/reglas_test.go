@@ -83,7 +83,7 @@ func TestSlotsLibresCercanos(t *testing.T) {
 
 	t.Run("primero el mismo horario en otra pista, después antes y después", func(t *testing.T) {
 		ocupados := []Slot{{PistaID: "05-23", InicioBloque: hora(14, 0)}}
-		got := SlotsLibresCercanos(pedido, pistas, ocupados, 3, 24*time.Hour)
+		got := SlotsLibresCercanos(pedido, pistas, ocupados, 3, 24*time.Hour, time.Time{}, time.Time{})
 		esperado := []SlotLibre{
 			{PistaID: "18-36", InicioBloque: hora(14, 0)},
 			{PistaID: "05-23", InicioBloque: hora(13, 45)},
@@ -98,7 +98,7 @@ func TestSlotsLibresCercanos(t *testing.T) {
 			{PistaID: "05-23", InicioBloque: hora(14, 0)},
 			{PistaID: "05-23", InicioBloque: hora(13, 45)},
 		}
-		got := SlotsLibresCercanos(pedido, conCerrada, ocupados, 3, 24*time.Hour)
+		got := SlotsLibresCercanos(pedido, conCerrada, ocupados, 3, 24*time.Hour, time.Time{}, time.Time{})
 		esperado := []SlotLibre{
 			{PistaID: "05-23", InicioBloque: hora(14, 15)},
 			{PistaID: "05-23", InicioBloque: hora(13, 30)},
@@ -109,14 +109,37 @@ func TestSlotsLibresCercanos(t *testing.T) {
 
 	t.Run("no pasa del límite", func(t *testing.T) {
 		soloUna := []Pista{{ID: "05-23", Abierta: true}}
-		got := SlotsLibresCercanos(pedido, soloUna, nil, 3, 15*time.Minute)
+		got := SlotsLibresCercanos(pedido, soloUna, nil, 3, 15*time.Minute, time.Time{}, time.Time{})
 		if len(got) != 2 {
 			t.Fatalf("con un límite de un bloque para cada lado hay 2 libres, vinieron %d: %v", len(got), got)
 		}
 	})
 
+	// 23.18: con el horario publicado a las 14:00, no se sugiere nada que empiece antes.
+	t.Run("solo desde el horario publicado", func(t *testing.T) {
+		ocupados := []Slot{{PistaID: "05-23", InicioBloque: hora(14, 0)}}
+		got := SlotsLibresCercanos(pedido, pistas, ocupados, 3, 24*time.Hour, hora(14, 0), time.Time{})
+		esperado := []SlotLibre{
+			{PistaID: "18-36", InicioBloque: hora(14, 0)},
+			{PistaID: "05-23", InicioBloque: hora(14, 15)},
+			{PistaID: "18-36", InicioBloque: hora(14, 15)},
+		}
+		compararLibres(t, got, esperado)
+	})
+
+	// 23.19: tampoco después del final de la ventana del vuelo.
+	t.Run("solo dentro de la ventana", func(t *testing.T) {
+		ocupados := []Slot{{PistaID: "05-23", InicioBloque: hora(14, 0)}, {PistaID: "18-36", InicioBloque: hora(14, 0)}}
+		got := SlotsLibresCercanos(pedido, pistas, ocupados, 3, 24*time.Hour, hora(14, 0), hora(14, 15))
+		esperado := []SlotLibre{
+			{PistaID: "05-23", InicioBloque: hora(14, 15)},
+			{PistaID: "18-36", InicioBloque: hora(14, 15)},
+		}
+		compararLibres(t, got, esperado)
+	})
+
 	t.Run("no ofrece el slot pedido aunque esté libre", func(t *testing.T) {
-		got := SlotsLibresCercanos(pedido, pistas, nil, 3, 24*time.Hour)
+		got := SlotsLibresCercanos(pedido, pistas, nil, 3, 24*time.Hour, time.Time{}, time.Time{})
 		for _, l := range got {
 			if l.PistaID == pedido.PistaID && l.InicioBloque.Equal(pedido.InicioBloque) {
 				t.Fatalf("ofreció el mismo slot que se pidió: %v", got)

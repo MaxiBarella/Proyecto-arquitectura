@@ -155,7 +155,8 @@ func departure() map[string]any {
 		"type":          "departure",
 		"origin":        "Córdoba",
 		"destination":   "Buenos Aires",
-		"scheduled_at":  time.Now().UTC().Add(48 * time.Hour).Truncate(time.Minute).Format(time.RFC3339),
+		// Justo al empezar un bloque, así el bloque del horario es el primero que se puede pedir (23.18).
+		"scheduled_at": time.Now().UTC().Add(48 * time.Hour).Truncate(15 * time.Minute).Format(time.RFC3339),
 	}
 }
 
@@ -329,6 +330,36 @@ func TestRequestSlotAccepted(t *testing.T) {
 	}
 }
 
+// 23.18 y 23.19: un bloque fuera de la ventana del vuelo se rechaza sin llamar a Pistas, y a
+// Pistas se le pasa la ventana para que sugiera libres solo ahí.
+func TestRequestSlotOutOfWindow(t *testing.T) {
+	s := newServer()
+	f := s.publish(t, aerolineasArgentinas)
+	path := "/flights/" + f.ID + "/slot-request"
+
+	for name, block := range map[string]time.Time{
+		"antes del horario":       f.ScheduledAt.Add(-15 * time.Minute),
+		"más de una hora después": f.ScheduledAt.Add(75 * time.Minute),
+	} {
+		rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", block))
+		if p := decode[problem](t, rec); rec.Code != http.StatusBadRequest || p.Code != codeSlotOutOfWindow {
+			t.Errorf("%s: got %d %s", name, rec.Code, rec.Body.String())
+		}
+	}
+	if len(s.slots.got) != 0 {
+		t.Errorf("no tenía que llamar a Pistas, llamó %d veces", len(s.slots.got))
+	}
+
+	rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt.Add(time.Hour)))
+	if rec.Code != http.StatusAccepted {
+		t.Errorf("una hora después: got %d %s", rec.Code, rec.Body.String())
+	}
+	if len(s.slots.got) != 1 || !s.slots.got[0].NotBefore.Equal(f.ScheduledAt) ||
+		!s.slots.got[0].NotAfter.Equal(f.ScheduledAt.Add(time.Hour)) {
+		t.Errorf("a Pistas tenía que llegarle la ventana del vuelo: %+v", s.slots.got)
+	}
+}
+
 // 23.12: un número repetido el mismo día responde 409 con FLIGHT_NUMBER_TAKEN.
 func TestPublishRepeatedNumber(t *testing.T) {
 	s := newServer()
@@ -402,5 +433,23 @@ func TestRequestSlotIsCheckedBeforeCallingPistas(t *testing.T) {
 	}
 	if len(s.slots.got) != 0 {
 		t.Errorf("no se tendría que haber llamado a Pistas: %+v", s.slots.got)
+	}
+}
+
+// 23.20: un vuelo demorado muestra el bloque que perdió, desde el que se cuenta su ventana; los
+// demás lo traen en null.
+func TestResponseLostBlockStart(t *testing.T) {
+	lost := time.Date(2026, 12, 20, 14, 30, 0, 0, time.UTC)
+	delayed := domain.Flight{Status: domain.Delayed, LostBlockStart: lost}
+	if r := toResponse(&delayed); r.LostBlockStart == nil || !r.LostBlockStart.Equal(lost) {
+		t.Errorf("demorado: got %v", r.LostBlockStart)
+	}
+	scheduled := domain.Flight{Status: domain.Scheduled, LostBlockStart: lost}
+	if r := toResponse(&scheduled); r.LostBlockStart != nil {
+		t.Errorf("programado: tenía que venir null, got %v", r.LostBlockStart)
+	}
+	body, _ := json.Marshal(toResponse(&domain.Flight{Status: domain.PendingSlot}))
+	if !bytes.Contains(body, []byte(`"lost_block_start":null`)) {
+		t.Errorf("pendiente: tenía que venir lost_block_start en null: %s", body)
 	}
 }

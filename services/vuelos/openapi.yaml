@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Vuelos API
-  version: 0.5.0
+  version: 0.7.0
   summary: Publicación de vuelos, pedido de slot, cancelación y tablero.
   description: |
     API interna del servicio Vuelos. La usan el frontend y, a través del gateway, las
@@ -92,6 +92,7 @@ paths:
                 status: pending_slot
                 slot: null
                 diverted_to: null
+                lost_block_start: null
                 created_at: '2026-10-19T18:00:00Z'
                 updated_at: '2026-10-19T18:00:00Z'
         '400':
@@ -179,8 +180,19 @@ paths:
         Vale para un vuelo en `pending_slot` o en `delayed`. Un vuelo `scheduled` no
         cambia de slot (RN-28).
 
-        El bloque no tiene que coincidir con `scheduled_at`: puede ser antes o después.
-        Con el slot asignado, el horario que vale es el del bloque (RN-38).
+        El bloque tiene que empezar dentro de la ventana del vuelo (RN-38, 23.18, 23.19, 23.20):
+
+        | Estado | Desde | Hasta |
+        |---|---|---|
+        | `pending_slot` | `scheduled_at` | `scheduled_at` + 1 hora |
+        | `delayed` | `lost_block_start`, el bloque que perdió | `lost_block_start` + 6 horas |
+
+        Un `delayed` sin `lost_block_start` (de antes de la 23.20) cuenta desde ahora hasta
+        6 horas después. Nunca un bloque que ya empezó. Si está fuera de la ventana, o si la ventana ya pasó,
+        responde `400` con `SLOT_OUT_OF_WINDOW` sin consultar a Pistas; el `detail` dice el
+        rango en hora de Argentina. A Pistas se le pasa la ventana como `not_before` y
+        `not_after`, así los libres que sugiere caen adentro. Con el slot asignado, el
+        horario que vale es el del bloque.
 
         **Si Pistas asigna el slot, la respuesta es `202`, no el vuelo programado.** El
         vuelo pasa a `scheduled` cuando llega el evento "slot asignado" (4.1). Hasta
@@ -462,6 +474,7 @@ components:
         - status
         - slot
         - diverted_to
+        - lost_block_start
         - created_at
         - updated_at
       properties:
@@ -496,6 +509,16 @@ components:
           oneOf:
             - type: string
               pattern: '^[A-Z]{4}$'
+            - type: 'null'
+          example: null
+        lost_block_start:
+          description: |
+            En UTC, solo si el vuelo está `delayed`: el comienzo del bloque que perdió, por un
+            arribo con prioridad (RN-12) o un cierre de pista (RN-17). Su ventana para pedir
+            otro slot se cuenta desde ahí (RN-38, 23.20). `null` en los demás estados.
+          oneOf:
+            - type: string
+              format: date-time
             - type: 'null'
           example: null
         created_at:
@@ -566,6 +589,7 @@ components:
             - RUNWAY_CLOSED
             - INVALID_TRANSITION
             - FLIGHT_NUMBER_TAKEN
+            - SLOT_OUT_OF_WINDOW
             - RUNWAYS_UNAVAILABLE
             - BOARD_UNAVAILABLE
             - INTERNAL_ERROR
@@ -578,7 +602,10 @@ components:
 
   responses:
     InvalidRequest:
-      description: Faltan datos o tienen mal formato. **No reintentar** sin corregirlos.
+      description: |
+        Faltan datos o tienen mal formato. **No reintentar** sin corregirlos. Al pedir un
+        slot, también `SLOT_OUT_OF_WINDOW` si el bloque está fuera de la ventana del vuelo
+        (23.18, 23.19).
       content:
         application/problem+json:
           schema:

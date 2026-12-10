@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/MaxiBarella/Proyecto-arquitectura/services/vuelos/internal/domain"
 )
@@ -28,6 +29,9 @@ type SlotRequest struct {
 	FlightID   string
 	FlightType domain.FlightType
 	Slot       domain.Slot
+	// NotBefore y NotAfter son la ventana del vuelo: Pistas sugiere libres solo ahí (23.19).
+	NotBefore time.Time
+	NotAfter  time.Time
 }
 
 // SlotRequester le pide un slot a Pistas. Devuelve el slot asignado, o uno de los
@@ -54,7 +58,12 @@ func (s *Service) RequestSlot(ctx context.Context, who Identity, id string, slot
 	if err := f.CanRequestSlot(); err != nil {
 		return nil, domain.Slot{}, err
 	}
-	assigned, err := s.slots.RequestSlot(ctx, SlotRequest{FlightID: f.ID, FlightType: f.Type, Slot: slot})
+	now := s.now()
+	if err := f.CheckSlotWindow(slot, now); err != nil {
+		return nil, domain.Slot{}, err
+	}
+	from, to := f.SlotWindow(now)
+	assigned, err := s.slots.RequestSlot(ctx, SlotRequest{FlightID: f.ID, FlightType: f.Type, Slot: slot, NotBefore: from, NotAfter: to})
 	if err != nil {
 		return nil, domain.Slot{}, fmt.Errorf("pedir el slot a Pistas: %w", err)
 	}

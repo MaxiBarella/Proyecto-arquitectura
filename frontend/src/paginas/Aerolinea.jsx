@@ -4,7 +4,7 @@ import Aviso from '../componentes/Aviso.jsx';
 import EstadoVuelo from '../componentes/EstadoVuelo.jsx';
 import TipoVuelo from '../componentes/TipoVuelo.jsx';
 import { useSesion } from '../sesion.js';
-import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueDe, bloqueMasCercano, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
+import { CUARTOS, DE_A_CINCO, HORAS_POR_TURNO, TIPOS, aUTC, bloqueEnVentana, formatoHora, primerBloque, ventanaDelSlot, fecha, fechaYHora, hora, hoy, turnoDe } from '../horarios.js';
 
 // Pantalla de la aerolínea (22.1): publicar vuelos (F-02), ver los suyos (F-07), pedir slot
 // (F-03, F-05) y cancelar (F-06). Solo entra el rol airline (SoloRol en App.jsx); el
@@ -271,13 +271,21 @@ function FilaVuelo({ vuelo, alCambiar }) {
         <td><TipoVuelo tipo={vuelo.type} /></td>
         <td>{vuelo.origin}</td>
         <td>{vuelo.destination}</td>
-        <td className="sin-corte">{vuelo.slot ? `${vuelo.slot.runway_id} · ${fechaYHora(vuelo.slot.block_start)}` : '—'}</td>
+        {/* En dos líneas, la pista y el horario, para que la tabla entre en la página. */}
+        <td className="sin-corte">
+          {vuelo.slot ? (
+            <>
+              <div className="slot-pista">{vuelo.slot.runway_id}</div>
+              <div>{fechaYHora(vuelo.slot.block_start)}</div>
+            </>
+          ) : '—'}
+        </td>
         <td className="sin-corte">
           <EstadoVuelo estado={vuelo.status} />
           {vuelo.diverted_to && <span className="ayuda"> a {vuelo.diverted_to}</span>}
         </td>
         <td>
-          <div className="fila">
+          <div className="acciones">
             {puedePedirSlot(vuelo) && (
               <button type="button" className="boton" onClick={() => setPidiendo(!pidiendo)}>
                 {pidiendo ? 'Cerrar' : 'Pedir slot'}
@@ -312,18 +320,32 @@ function FilaVuelo({ vuelo, alCambiar }) {
 // Pedir un slot: una pista y un bloque de 15 minutos (RN-03, RN-04). Si está ocupado,
 // muestra los 3 libres más cercanos para pedir uno con un clic (RN-09).
 function PedirSlot({ vuelo, alAsignar }) {
-  const inicial = vuelo.scheduled_at;
+  // Los horarios que se pueden pedir para este vuelo (23.18, 23.19). Se calculan al abrir.
+  const [ventana] = useState(() => ventanaDelSlot(vuelo));
   const [pista, setPista] = useState(PISTAS[0]);
   const [otraPista, setOtraPista] = useState('');
-  // Arranca en el bloque del horario publicado, que es el que se pide casi siempre.
-  const [hora, setHora] = useState(() => bloqueDe(inicial)[0]);
-  const [minutos, setMinutos] = useState(() => bloqueDe(inicial)[1]);
+  // Arranca en el primer bloque que se puede pedir.
+  const [hora, setHora] = useState(() => (ventana ? primerBloque(ventana)[0] : '00'));
+  const [minutos, setMinutos] = useState(() => (ventana ? primerBloque(ventana)[1] : '00'));
   const [error, setError] = useState(null);
   const [libres, setLibres] = useState([]);
   const [enviando, setEnviando] = useState(false);
-  // La fecha no se elige: se calcula como la que deja el bloque más cerca del horario del
-  // vuelo, y se muestra (23.16).
-  const bloque = bloqueMasCercano(inicial, `${hora}:${minutos}`);
+  // La fecha no se elige: es la del bloque con esa hora dentro de la ventana, y se muestra (23.16).
+  const bloque = ventana ? bloqueEnVentana(ventana, `${hora}:${minutos}`) : null;
+  // Si la hora elegida queda fuera de la ventana, se corrige sola al primer slot y se avisa.
+  const [ajuste, setAjuste] = useState(null);
+  function elegir(nuevaHora, nuevosMinutos) {
+    if (bloqueEnVentana(ventana, `${nuevaHora}:${nuevosMinutos}`) === null) {
+      const [h, m] = primerBloque(ventana);
+      setAjuste(`${formatoHora(nuevaHora, nuevosMinutos)} está fuera del horario permitido: se ajustó al primer slot, ${fechaYHora(new Date(ventana.primero).toISOString())}.`);
+      setHora(h);
+      setMinutos(m);
+      return;
+    }
+    setAjuste(null);
+    setHora(nuevaHora);
+    setMinutos(nuevosMinutos);
+  }
 
   async function pedirSlot(slot) {
     setError(null);
@@ -338,6 +360,16 @@ function PedirSlot({ vuelo, alAsignar }) {
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (!ventana) {
+    return (
+      <p className="ayuda ayuda-error">
+        Ya pasó la hora para pedir slot para este vuelo: se puede hasta{' '}
+        {vuelo.status === 'delayed' ? 'seis horas después del slot que perdió' : 'una hora después del horario publicado'}.
+        Cancelalo y publicalo de nuevo con otro horario.
+      </p>
+    );
   }
 
   return (
@@ -364,7 +396,7 @@ function PedirSlot({ vuelo, alAsignar }) {
         )}
         <div className="campo">
           Fecha
-          <span className="valor-fijo" title="Se calcula sola: el día que deja el bloque más cerca del horario del vuelo">
+          <span className="valor-fijo" title="Se calcula sola: el día en que esa hora cae dentro del horario permitido">
             {fecha(bloque)}
           </span>
         </div>
@@ -373,13 +405,15 @@ function PedirSlot({ vuelo, alAsignar }) {
           hora={hora}
           minutos={minutos}
           posibles={CUARTOS}
-          alCambiar={(cambios) => {
-            if (cambios.hora !== undefined) setHora(cambios.hora);
-            if (cambios.minutos !== undefined) setMinutos(cambios.minutos);
-          }}
+          alCambiar={(cambios) => elegir(cambios.hora ?? hora, cambios.minutos ?? minutos)}
         />
         <button type="submit" className="boton" disabled={enviando}>{enviando ? 'Pidiendo…' : 'Pedir'}</button>
       </div>
+      <p className="ayuda">
+        {vuelo.status === 'delayed' ? 'Como está demorado, el' : 'El'} slot puede empezar entre las{' '}
+        {fechaYHora(new Date(ventana.primero).toISOString())} y las {fechaYHora(new Date(ventana.ultimo).toISOString())}.
+      </p>
+      {ajuste && <p className="ayuda ayuda-error">{ajuste}</p>}
       <Aviso error={error} />
       {libres.length > 0 && (
         <div className="fila">

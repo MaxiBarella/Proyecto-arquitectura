@@ -151,7 +151,7 @@ func (a *Pistas) libresCercanos(ctx context.Context, tx ports.Transaccion, p dom
 		if err != nil {
 			return nil, err
 		}
-		libres = domain.SlotsLibresCercanos(pedido, pistas, ocupados, domain.CantidadDeLibresCercanos, ventana)
+		libres = domain.SlotsLibresCercanos(pedido, pistas, ocupados, domain.CantidadDeLibresCercanos, ventana, p.NoAntesDe, p.NoDespuesDe)
 		if len(libres) == domain.CantidadDeLibresCercanos {
 			break
 		}

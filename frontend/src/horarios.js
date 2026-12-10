@@ -17,6 +17,11 @@ export function hora(iso) {
   return `${numero % 12 || 12}:${m} (${turnoDe(h)})`;
 }
 
+// "11:45 (PM)" para "23" y "45", las listas del formulario.
+export function formatoHora(hh, mm) {
+  return `${Number(hh) % 12 || 12}:${mm} (${turnoDe(hh)})`;
+}
+
 // "23/10/2026 2:30 (PM)", para cuando la fecha y la hora van juntas.
 export function fechaYHora(iso) {
   return `${fecha(iso)} ${hora(iso)}`;
@@ -38,19 +43,50 @@ export function aUTC(fecha, hora) {
   return new Date(`${fecha}T${hora}:00-03:00`).toISOString().replace('.000Z', 'Z');
 }
 
-// El bloque que empieza a la hora "HH:MM" de Argentina más cerca de referencia: del día
-// anterior, del mismo o del siguiente (23.16). Así, para un vuelo de las 23:30, la 01:00 es la
-// del día siguiente y las 22:00, la del mismo día. Nunca uno que ya empezó: entre los que
-// todavía no empezaron, el más cercano. Devuelve el instante en UTC.
-export function bloqueMasCercano(referencia, horaYMinutos, ahora = Date.now()) {
-  const ref = new Date(referencia).getTime();
-  const mediodia = new Date(`${new Date(referencia).toLocaleDateString('en-CA', { timeZone: ZONA })}T12:00:00-03:00`);
-  const candidatos = [-1, 0, 1].map((dias) => {
-    const dia = new Date(mediodia.getTime() + dias * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', { timeZone: ZONA });
-    return aUTC(dia, horaYMinutos);
-  }).filter((c) => new Date(c).getTime() > ahora);
-  return candidatos.reduce((mejor, c) =>
-    Math.abs(new Date(c).getTime() - ref) < Math.abs(new Date(mejor).getTime() - ref) ? c : mejor);
+const QUINCE_MINUTOS = 15 * 60 * 1000;
+const UNA_HORA = 60 * 60 * 1000;
+
+// Los bloques que se pueden pedir para un vuelo, como Vuelos los controla (23.18, 23.19, 23.20):
+// pendiente de slot, desde su horario publicado hasta una hora después; demorado, desde el
+// bloque que perdió (lost_block_start) hasta seis horas después, o desde ahora si no lo trae.
+// Nunca un bloque que ya empezó. Devuelve el primero y el último (instantes en milisegundos), o
+// null si ya no se puede pedir ninguno.
+export function ventanaDelSlot(vuelo, ahora = Date.now()) {
+  let desde;
+  let hasta;
+  if (vuelo.status === 'delayed') {
+    desde = vuelo.lost_block_start ? new Date(vuelo.lost_block_start).getTime() : ahora;
+    hasta = desde + 6 * UNA_HORA;
+  } else {
+    desde = new Date(vuelo.scheduled_at).getTime();
+    hasta = desde + UNA_HORA;
+  }
+  desde = Math.max(desde, ahora);
+  const primero = Math.ceil(desde / QUINCE_MINUTOS) * QUINCE_MINUTOS;
+  const ultimo = Math.floor(hasta / QUINCE_MINUTOS) * QUINCE_MINUTOS;
+  return primero <= ultimo ? { primero, ultimo } : null;
+}
+
+// El primer bloque de la ventana, como ["HH", "MM"] de Argentina.
+export function primerBloque(ventana) {
+  return bloqueDe(new Date(ventana.primero).toISOString());
+}
+
+// El bloque que empieza a la hora "HH:MM" de Argentina dentro de la ventana, en UTC, o null si
+// esa hora no cae en la ventana. La fecha sale sola: para un vuelo de las 23:30, la 00:15 es
+// del día siguiente (23.16).
+export function bloqueEnVentana(ventana, horaYMinutos) {
+  const dia = new Date(ventana.primero).toLocaleDateString('en-CA', { timeZone: ZONA });
+  const siguiente = new Date(new Date(`${dia}T12:00:00-03:00`).getTime() + 24 * UNA_HORA)
+    .toLocaleDateString('en-CA', { timeZone: ZONA });
+  for (const d of [dia, siguiente]) {
+    const bloque = aUTC(d, horaYMinutos);
+    const t = new Date(bloque).getTime();
+    if (t >= ventana.primero && t <= ventana.ultimo) {
+      return bloque;
+    }
+  }
+  return null;
 }
 
 // Los bloques son de 15 minutos (RN-03): se eligen con el turno, la hora y el cuarto de hora,

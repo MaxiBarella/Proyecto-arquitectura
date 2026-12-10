@@ -362,6 +362,18 @@ code {
   flex-wrap: wrap;
 }
 
+/* Los botones de una fila de tabla, uno debajo del otro, para que la tabla entre en la página. */
+.acciones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.slot-pista {
+  font-weight: 600;
+}
+
 .fila-completa {
   flex-basis: 100%;
 }
