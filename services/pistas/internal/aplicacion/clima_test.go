@@ -44,7 +44,7 @@ func pistasConVuelos(t *testing.T) (*repoEnMemoria, *Pistas) {
 }
 
 // sigueCerradaALasCatorce simula la revisión de cada minuto a las 14:00 con la pista todavía
-// cerrada: cae el bloque siguiente, el del arribo de las 14:15 (23.20).
+// cerrada: cae el bloque siguiente, el del arribo de las 14:15 (23.21).
 func sigueCerradaALasCatorce(t *testing.T, p *Pistas) {
 	t.Helper()
 	p.reloj = func() time.Time { return catorce }

@@ -39,7 +39,7 @@ func conSlot(repo *repoEnMemoria) map[string]bool {
 	return res
 }
 
-// 23.20: con una tormenta de 14:00 a 14:30 solo pierden el slot los vuelos que iban a operar con la
+// 23.21: con una tormenta de 14:00 a 14:30 solo pierden el slot los vuelos que iban a operar con la
 // pista cerrada (14:15 y 14:30); los de 14:45 y 15:00 salen como estaban.
 func TestCierreSoloAfectaALosComprometidos(t *testing.T) {
 	repo, p, ahora := conVuelosCadaQuinceMinutos(t)
@@ -84,7 +84,7 @@ func TestCierreSoloAfectaALosComprometidos(t *testing.T) {
 	}
 }
 
-// 23.20: el operador que cierra a mano libera lo mismo que la tormenta: solo el próximo bloque.
+// 23.21: el operador que cierra a mano libera lo mismo que la tormenta: solo el próximo bloque.
 func TestCierreDelOperadorSoloAfectaAlProximo(t *testing.T) {
 	repo, p, _ := conVuelosCadaQuinceMinutos(t)
 	if _, err := p.CerrarPista(context.Background(), "05-23"); err != nil {

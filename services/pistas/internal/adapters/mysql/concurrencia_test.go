@@ -206,7 +206,7 @@ func pendientesPorTipo(t *testing.T, repo *Repositorio) map[string][]ports.Event
 // slots con sus eventos en el outbox, y al mejorar reabre solo las que cerró él.
 func TestCierrePorClimaContraMySQL(t *testing.T) {
 	repo := levantarBase(t)
-	// Un minuto antes del bloque: el cierre alcanza al próximo bloque (23.20).
+	// Un minuto antes del bloque: el cierre alcanza al próximo bloque (23.21).
 	pistas := aplicacion.NuevoPistas(repo).ConReloj(func() time.Time { return manana.Add(-time.Minute) })
 	ctx := context.Background()
 	for _, p := range []domain.PedidoDeSlot{
@@ -307,7 +307,7 @@ func TestCierreConPedidosSimultaneos(t *testing.T) {
 	}()
 	wg.Wait()
 
-	// 23.20: la tormenta sigue. Un minuto antes de cada bloque, la revisión libera el que viene.
+	// 23.21: la tormenta sigue. Un minuto antes de cada bloque, la revisión libera el que viene.
 	for k := 1; k < n; k++ {
 		ahora = manana.Add(time.Duration(k)*domain.DuracionBloque - time.Minute)
 		if err := pistas.LiberarProximos(ctx); err != nil {

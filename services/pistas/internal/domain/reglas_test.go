@@ -162,7 +162,7 @@ func compararLibres(t *testing.T, got, esperado []SlotLibre) {
 	}
 }
 
-// Pendiente 3 y 23.20: pierde el slot solo el próximo bloque; el que ya empezó lo conserva.
+// Pendiente 3 y 23.21: pierde el slot solo el próximo bloque; el que ya empezó lo conserva.
 func TestAfectadoPorCierre(t *testing.T) {
 	ahora := time.Date(2026, 11, 11, 14, 5, 0, 0, time.UTC)
 	hasta := ahora.Add(VentanaDeCierre)

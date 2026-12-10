@@ -208,8 +208,9 @@ func TestAssignSlot(t *testing.T) {
 
 	// Un despegue demorado vuelve a programado con un slot nuevo (RN-19, CA-14).
 	d := newFlight(t, departureData(), Delayed)
-	if err := d.AssignSlot(slot05, later); err != nil || d.Status != Scheduled {
-		t.Errorf("demorado: got %s, %v", d.Status, err)
+	d.LostBlockStart = block
+	if err := d.AssignSlot(slot05, later); err != nil || d.Status != Scheduled || !d.LostBlockStart.IsZero() {
+		t.Errorf("demorado: got %s, %v, bloque perdido %v", d.Status, err, d.LostBlockStart)
 	}
 
 	// Un vuelo cancelado no recibe slot (CA-15).
@@ -227,6 +228,9 @@ func TestLoseSlotToArrival(t *testing.T) {
 	if f.Status != Delayed || f.Slot != nil {
 		t.Errorf("el despegue tiene que quedar demorado y sin slot (CA-07), got %s %v", f.Status, f.Slot)
 	}
+	if !f.LostBlockStart.Equal(block) {
+		t.Errorf("tiene que guardar el bloque que perdió (23.20), got %v", f.LostBlockStart)
+	}
 
 	// Un arribo nunca cede su slot (RN-13).
 	a := newFlight(t, arrivalData(), Scheduled)
@@ -242,6 +246,9 @@ func TestReleaseByClosure(t *testing.T) {
 	}
 	if d.Status != Delayed || d.Slot != nil {
 		t.Errorf("el despegue tiene que quedar demorado y sin slot (CA-12), got %s %v", d.Status, d.Slot)
+	}
+	if !d.LostBlockStart.Equal(block) {
+		t.Errorf("tiene que guardar el bloque que perdió (23.20), got %v", d.LostBlockStart)
 	}
 
 	a := newFlight(t, arrivalData(), Scheduled)
@@ -353,6 +360,10 @@ func TestCityName(t *testing.T) {
 // 23.18 y 23.19: desde y hasta cuándo puede empezar el bloque que se pide.
 func TestSlotWindow(t *testing.T) {
 	pending := newFlight(t, departureData(), PendingSlot) // publicado para block, a las 14:30 UTC
+	// Un despegue publicado para block que perdió su slot de dos días después.
+	lostBlock := block.Add(48 * time.Hour)
+	lost := newFlight(t, departureData(), Delayed)
+	lost.LostBlockStart = lostBlock
 	cases := []struct {
 		name  string
 		f     *Flight
@@ -367,13 +378,17 @@ func TestSlotWindow(t *testing.T) {
 		{"pendiente, un bloque que ya empezó", pending, block.Add(20 * time.Minute), block.Add(15 * time.Minute), false},
 		{"pendiente, después de ahora dentro de la hora", pending, block.Add(20 * time.Minute), block.Add(30 * time.Minute), true},
 		{"pendiente, pasó la hora para pedir", pending, block.Add(2 * time.Hour), block.Add(2 * time.Hour), false},
-		{"demorado, seis horas desde ahora", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7 * time.Hour), true},
-		{"demorado, más de seis horas", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7*time.Hour + 15*time.Minute), false},
-		{"demorado, un bloque que ya empezó", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(45 * time.Minute), false},
-		// Demorado antes de su horario: se demora para después, nunca para antes.
-		{"demorado, antes de su horario", newFlight(t, departureData(), Delayed), now, block.Add(-15 * time.Minute), false},
-		{"demorado, seis horas desde su horario", newFlight(t, departureData(), Delayed), now, block.Add(6 * time.Hour), true},
-		{"demorado, más de seis horas desde su horario", newFlight(t, departureData(), Delayed), now, block.Add(6*time.Hour + 15*time.Minute), false},
+		// 23.20: el demorado cuenta desde el bloque que perdió, aunque sea de otro día.
+		{"demorado, el bloque que perdió", lost, now, lostBlock, true},
+		{"demorado, seis horas después del que perdió", lost, now, lostBlock.Add(6 * time.Hour), true},
+		{"demorado, antes del que perdió", lost, now, lostBlock.Add(-15 * time.Minute), false},
+		{"demorado, más de seis horas después del que perdió", lost, now, lostBlock.Add(6*time.Hour + 15*time.Minute), false},
+		{"demorado, un bloque que ya empezó", lost, lostBlock.Add(time.Hour), lostBlock.Add(45 * time.Minute), false},
+		{"demorado, pasaron las seis horas", lost, lostBlock.Add(7 * time.Hour), lostBlock.Add(7 * time.Hour), false},
+		// Sin el bloque perdido guardado (un vuelo de antes de la 23.20), desde ahora.
+		{"demorado sin bloque perdido, seis horas desde ahora", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7 * time.Hour), true},
+		{"demorado sin bloque perdido, más de seis horas", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7*time.Hour + 15*time.Minute), false},
+		{"demorado sin bloque perdido, un bloque que ya empezó", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(45 * time.Minute), false},
 	}
 	for _, c := range cases {
 		err := c.f.CheckSlotWindow(Slot{RunwayID: "05-23", BlockStart: c.block}, c.now)

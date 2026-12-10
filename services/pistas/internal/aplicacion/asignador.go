@@ -30,7 +30,7 @@ func NuevoPistas(repo ports.Repositorio) *Pistas {
 }
 
 // ConReloj cambia la hora que usan los casos de uso. Es para los tests contra MySQL, que simulan
-// el paso del tiempo con una pista cerrada (23.20).
+// el paso del tiempo con una pista cerrada (23.21).
 func (a *Pistas) ConReloj(reloj func() time.Time) *Pistas {
 	a.reloj = reloj
 	return a

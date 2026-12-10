@@ -68,7 +68,7 @@ func correr(log *slog.Logger) error {
 	casos := aplicacion.NuevoPistas(repo)
 	go rabbitmq.NuevoConsumidor(rabbitURL, casos.ProcesarEvento).Correr(ctx)
 
-	// Mientras una pista siga cerrada, cada minuto se liberan los slots del próximo bloque (23.20).
+	// Mientras una pista siga cerrada, cada minuto se liberan los slots del próximo bloque (23.21).
 	go func() {
 		revisar := time.NewTicker(time.Minute)
 		defer revisar.Stop()

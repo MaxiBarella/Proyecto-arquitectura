@@ -90,8 +90,10 @@ type flightResponse struct {
 	Status       string    `json:"status"`
 	Slot         *slotDTO  `json:"slot"`
 	DivertedTo   *string   `json:"diverted_to"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	// LostBlockStart es el bloque que perdió un vuelo demorado, o null (23.20).
+	LostBlockStart *time.Time `json:"lost_block_start"`
+	CreatedAt      time.Time  `json:"created_at"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }
 
 type flightPage struct {
@@ -120,6 +122,10 @@ func toResponse(f *domain.Flight) flightResponse {
 	if f.DivertedTo != "" {
 		alternate := f.DivertedTo
 		r.DivertedTo = &alternate
+	}
+	if f.Status == domain.Delayed && !f.LostBlockStart.IsZero() {
+		lost := f.LostBlockStart.UTC()
+		r.LostBlockStart = &lost
 	}
 	return r
 }

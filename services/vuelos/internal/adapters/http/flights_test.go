@@ -435,3 +435,21 @@ func TestRequestSlotIsCheckedBeforeCallingPistas(t *testing.T) {
 		t.Errorf("no se tendría que haber llamado a Pistas: %+v", s.slots.got)
 	}
 }
+
+// 23.20: un vuelo demorado muestra el bloque que perdió, desde el que se cuenta su ventana; los
+// demás lo traen en null.
+func TestResponseLostBlockStart(t *testing.T) {
+	lost := time.Date(2026, 12, 20, 14, 30, 0, 0, time.UTC)
+	delayed := domain.Flight{Status: domain.Delayed, LostBlockStart: lost}
+	if r := toResponse(&delayed); r.LostBlockStart == nil || !r.LostBlockStart.Equal(lost) {
+		t.Errorf("demorado: got %v", r.LostBlockStart)
+	}
+	scheduled := domain.Flight{Status: domain.Scheduled, LostBlockStart: lost}
+	if r := toResponse(&scheduled); r.LostBlockStart != nil {
+		t.Errorf("programado: tenía que venir null, got %v", r.LostBlockStart)
+	}
+	body, _ := json.Marshal(toResponse(&domain.Flight{Status: domain.PendingSlot}))
+	if !bytes.Contains(body, []byte(`"lost_block_start":null`)) {
+		t.Errorf("pendiente: tenía que venir lost_block_start en null: %s", body)
+	}
+}
