@@ -272,13 +272,21 @@ function FilaVuelo({ vuelo, alCambiar }) {
         <td><TipoVuelo tipo={vuelo.type} /></td>
         <td>{vuelo.origin}</td>
         <td>{vuelo.destination}</td>
-        <td className="sin-corte">{vuelo.slot ? `${vuelo.slot.runway_id} · ${fechaYHora(vuelo.slot.block_start)}` : '—'}</td>
+        {/* En dos líneas, la pista y el horario, para que la tabla entre en la página. */}
+        <td className="sin-corte">
+          {vuelo.slot ? (
+            <>
+              <div className="slot-pista">{vuelo.slot.runway_id}</div>
+              <div>{fechaYHora(vuelo.slot.block_start)}</div>
+            </>
+          ) : '—'}
+        </td>
         <td className="sin-corte">
           <EstadoVuelo estado={vuelo.status} />
           {vuelo.diverted_to && <span className="ayuda"> a {vuelo.diverted_to}</span>}
         </td>
         <td>
-          <div className="fila">
+          <div className="acciones">
             {puedePedirSlot(vuelo) && (
               <button type="button" className="boton" onClick={() => setPidiendo(!pidiendo)}>
                 {pidiendo ? 'Cerrar' : 'Pedir slot'}
