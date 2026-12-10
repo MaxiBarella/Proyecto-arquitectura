@@ -187,12 +187,42 @@ func (f *Flight) CanRequestSlot() error {
 	return nil
 }
 
-// CheckSlotNotBeforeSchedule rechaza un bloque que empieza antes del horario publicado
-// (23.18, RN-38): los pasajeros todavía estarían embarcando. Vale el bloque que empieza justo
-// en el horario o después.
-func (f *Flight) CheckSlotNotBeforeSchedule(s Slot) error {
-	if s.BlockStart.Before(f.ScheduledAt) {
-		return ErrSlotBeforeSchedule
+// Cuánto después se puede pedir un slot (23.19): un vuelo pendiente, hasta una hora después de
+// su horario publicado; uno demorado, hasta seis horas desde ahora.
+const (
+	PendingSlotWindow = time.Hour
+	DelayedSlotWindow = 6 * time.Hour
+)
+
+// argentina es la hora de Argentina (UTC−3), para los mensajes (14.9).
+var argentina = time.FixedZone("ART", -3*60*60)
+
+// SlotWindow es desde y hasta cuándo puede empezar el bloque que se pide para el vuelo (23.18,
+// 23.19). Pendiente de slot: desde el horario publicado hasta una hora después. Demorado: desde
+// ahora hasta seis horas después, porque su horario publicado ya no vale. Nunca desde antes de
+// ahora: un bloque que ya empezó no se puede pedir. Si desde queda después de hasta, ya no se
+// puede pedir ninguno.
+func (f *Flight) SlotWindow(now time.Time) (from, to time.Time) {
+	if f.Status == Delayed {
+		from, to = now, now.Add(DelayedSlotWindow)
+	} else {
+		from, to = f.ScheduledAt, f.ScheduledAt.Add(PendingSlotWindow)
+	}
+	if from.Before(now) {
+		from = now
+	}
+	return from.UTC(), to.UTC()
+}
+
+// CheckSlotWindow rechaza un bloque fuera de SlotWindow, con el rango en hora de Argentina.
+func (f *Flight) CheckSlotWindow(s Slot, now time.Time) error {
+	from, to := f.SlotWindow(now)
+	if from.After(to) {
+		return fmt.Errorf("%w: ya pasó la hora para pedir slot para este vuelo; cancelalo y publicalo de nuevo", ErrSlotOutOfWindow)
+	}
+	if s.BlockStart.Before(from) || s.BlockStart.After(to) {
+		return fmt.Errorf("%w: el slot tiene que empezar entre las %s y las %s (hora de Argentina)",
+			ErrSlotOutOfWindow, from.In(argentina).Format("02/01 15:04"), to.In(argentina).Format("02/01 15:04"))
 	}
 	return nil
 }

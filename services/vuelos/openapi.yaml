@@ -179,11 +179,18 @@ paths:
         Vale para un vuelo en `pending_slot` o en `delayed`. Un vuelo `scheduled` no
         cambia de slot (RN-28).
 
-        El bloque no puede empezar antes de `scheduled_at`: vale el que empieza justo en ese
-        horario o después (RN-38, 23.18). Si empieza antes, responde `400` con
-        `SLOT_BEFORE_SCHEDULE` sin consultar a Pistas. A Pistas se le pasa `scheduled_at`
-        como `not_before`, así los libres que sugiere empiezan ahí o después. Con el slot
-        asignado, el horario que vale es el del bloque.
+        El bloque tiene que empezar dentro de la ventana del vuelo (RN-38, 23.18, 23.19):
+
+        | Estado | Desde | Hasta |
+        |---|---|---|
+        | `pending_slot` | `scheduled_at` | `scheduled_at` + 1 hora |
+        | `delayed` | ahora | ahora + 6 horas |
+
+        Nunca un bloque que ya empezó. Si está fuera de la ventana, o si la ventana ya pasó,
+        responde `400` con `SLOT_OUT_OF_WINDOW` sin consultar a Pistas; el `detail` dice el
+        rango en hora de Argentina. A Pistas se le pasa la ventana como `not_before` y
+        `not_after`, así los libres que sugiere caen adentro. Con el slot asignado, el
+        horario que vale es el del bloque.
 
         **Si Pistas asigna el slot, la respuesta es `202`, no el vuelo programado.** El
         vuelo pasa a `scheduled` cuando llega el evento "slot asignado" (4.1). Hasta
@@ -569,7 +576,7 @@ components:
             - RUNWAY_CLOSED
             - INVALID_TRANSITION
             - FLIGHT_NUMBER_TAKEN
-            - SLOT_BEFORE_SCHEDULE
+            - SLOT_OUT_OF_WINDOW
             - RUNWAYS_UNAVAILABLE
             - BOARD_UNAVAILABLE
             - INTERNAL_ERROR
@@ -584,8 +591,8 @@ components:
     InvalidRequest:
       description: |
         Faltan datos o tienen mal formato. **No reintentar** sin corregirlos. Al pedir un
-        slot, también `SLOT_BEFORE_SCHEDULE` si el bloque empieza antes del horario
-        publicado (23.18).
+        slot, también `SLOT_OUT_OF_WINDOW` si el bloque está fuera de la ventana del vuelo
+        (23.18, 23.19).
       content:
         application/problem+json:
           schema:

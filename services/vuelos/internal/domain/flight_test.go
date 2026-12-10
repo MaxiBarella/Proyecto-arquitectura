@@ -349,3 +349,32 @@ func TestCityName(t *testing.T) {
 		t.Errorf("el destino tenía que guardarse como Buenos Aires: %+v %v", f, err)
 	}
 }
+
+// 23.18 y 23.19: desde y hasta cuándo puede empezar el bloque que se pide.
+func TestSlotWindow(t *testing.T) {
+	pending := newFlight(t, departureData(), PendingSlot) // publicado para block, a las 14:30 UTC
+	cases := []struct {
+		name  string
+		f     *Flight
+		now   time.Time
+		block time.Time
+		ok    bool
+	}{
+		{"pendiente, el horario publicado", pending, now, block, true},
+		{"pendiente, una hora después", pending, now, block.Add(time.Hour), true},
+		{"pendiente, antes del horario", pending, now, block.Add(-15 * time.Minute), false},
+		{"pendiente, más de una hora después", pending, now, block.Add(75 * time.Minute), false},
+		{"pendiente, un bloque que ya empezó", pending, block.Add(20 * time.Minute), block.Add(15 * time.Minute), false},
+		{"pendiente, después de ahora dentro de la hora", pending, block.Add(20 * time.Minute), block.Add(30 * time.Minute), true},
+		{"pendiente, pasó la hora para pedir", pending, block.Add(2 * time.Hour), block.Add(2 * time.Hour), false},
+		{"demorado, seis horas desde ahora", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7 * time.Hour), true},
+		{"demorado, más de seis horas", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(7*time.Hour + 15*time.Minute), false},
+		{"demorado, un bloque que ya empezó", newFlight(t, departureData(), Delayed), block.Add(time.Hour), block.Add(45 * time.Minute), false},
+	}
+	for _, c := range cases {
+		err := c.f.CheckSlotWindow(Slot{RunwayID: "05-23", BlockStart: c.block}, c.now)
+		if c.ok != (err == nil) || (err != nil && !errors.Is(err, ErrSlotOutOfWindow)) {
+			t.Errorf("%s: got %v", c.name, err)
+		}
+	}
+}

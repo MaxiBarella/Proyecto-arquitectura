@@ -330,27 +330,33 @@ func TestRequestSlotAccepted(t *testing.T) {
 	}
 }
 
-// 23.18: un bloque que empieza antes del horario publicado se rechaza sin llamar a Pistas, y
-// a Pistas se le pasa el horario publicado para que sugiera libres solo desde ahí.
-func TestRequestSlotBeforeSchedule(t *testing.T) {
+// 23.18 y 23.19: un bloque fuera de la ventana del vuelo se rechaza sin llamar a Pistas, y a
+// Pistas se le pasa la ventana para que sugiera libres solo ahí.
+func TestRequestSlotOutOfWindow(t *testing.T) {
 	s := newServer()
 	f := s.publish(t, aerolineasArgentinas)
 	path := "/flights/" + f.ID + "/slot-request"
 
-	rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt.Add(-15*time.Minute)))
-	if p := decode[problem](t, rec); rec.Code != http.StatusBadRequest || p.Code != codeSlotBeforeSchedule {
-		t.Errorf("bloque anterior: got %d %s", rec.Code, rec.Body.String())
+	for name, block := range map[string]time.Time{
+		"antes del horario":       f.ScheduledAt.Add(-15 * time.Minute),
+		"más de una hora después": f.ScheduledAt.Add(75 * time.Minute),
+	} {
+		rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", block))
+		if p := decode[problem](t, rec); rec.Code != http.StatusBadRequest || p.Code != codeSlotOutOfWindow {
+			t.Errorf("%s: got %d %s", name, rec.Code, rec.Body.String())
+		}
 	}
 	if len(s.slots.got) != 0 {
 		t.Errorf("no tenía que llamar a Pistas, llamó %d veces", len(s.slots.got))
 	}
 
-	rec = s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt))
+	rec := s.do(t, http.MethodPost, path, aerolineasArgentinas, slotBody("05-23", f.ScheduledAt.Add(time.Hour)))
 	if rec.Code != http.StatusAccepted {
-		t.Errorf("bloque del horario: got %d %s", rec.Code, rec.Body.String())
+		t.Errorf("una hora después: got %d %s", rec.Code, rec.Body.String())
 	}
-	if len(s.slots.got) != 1 || !s.slots.got[0].NotBefore.Equal(f.ScheduledAt) {
-		t.Errorf("a Pistas tenía que llegarle not_before %v: %+v", f.ScheduledAt, s.slots.got)
+	if len(s.slots.got) != 1 || !s.slots.got[0].NotBefore.Equal(f.ScheduledAt) ||
+		!s.slots.got[0].NotAfter.Equal(f.ScheduledAt.Add(time.Hour)) {
+		t.Errorf("a Pistas tenía que llegarle la ventana del vuelo: %+v", s.slots.got)
 	}
 }
 
